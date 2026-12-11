@@ -115,7 +115,7 @@ make klien-animations
 make test
 make engine-test
 make app
-python3 Tools/packtool/verify_klien_runtime.py --behavior
+python3 Tools/characters/verify_klien_runtime.py --behavior
 ```
 
 ## Group 3 — jittery falling (fixed 2026-09-18)

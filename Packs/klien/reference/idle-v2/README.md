@@ -5,7 +5,7 @@ idle-v1 preview. These small native inputs are versioned here because the origin
 `reference/generated/` directory is ignored by git. `generation-prompts.json` records
 the original built-in imagegen canonical and motion-study prompts.
 
-`Tools/packtool/build_klien_idle.py` applies a small, reproducible native pixel pass:
+`Tools/characters/build_klien_idle.py` applies a small, reproducible native pixel pass:
 
 - Remove a few isolated trouser flecks.
 - Cool the cape highlights into the costume ramp, preserving the cane.

@@ -335,7 +335,7 @@ updated process-CPU target; it does not establish a WindowServer or battery delt
 Reproduce after `make app`:
 
 ```sh
-python3 Tools/packtool/verify_klien_runtime.py --measure
+python3 Tools/characters/verify_klien_runtime.py --measure
 ```
 
 Logs and scope limits are retained in

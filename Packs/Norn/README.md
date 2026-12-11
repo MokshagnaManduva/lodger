@@ -143,7 +143,7 @@ Default display scale is 2×; 1× and 3× are also supported.
   are reused by `bodyCell` references. Exact prompts are retained beside them.
 - `reference/runtime-v1/pack.source.json`: editable behavior graph and clip timing.
 - `reference/runtime-v1/clips.json`: descriptions for the runtime gallery.
-- `Tools/packtool/build_norn.py`: deterministic compiler; generation is not part
+- `Tools/characters/build_norn.py`: deterministic compiler; generation is not part
   of a rebuild. It samples nearest-neighbor, thresholds existing source alpha,
   applies one shared palette, and writes masks from the resulting silhouettes.
 - `atlas/*.png`, `masks/*.mask`, `pack.json`, `preview.png`, `runtime.js`:

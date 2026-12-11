@@ -48,8 +48,8 @@ make klien-animations
 make test
 make engine-test
 make app
-python3 Tools/packtool/verify_klien_runtime.py --behavior --showcase
-python3 Tools/packtool/verify_klien_runtime.py --measure
+python3 Tools/characters/verify_klien_runtime.py --behavior --showcase
+python3 Tools/characters/verify_klien_runtime.py --measure
 ```
 
 

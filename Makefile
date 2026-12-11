@@ -49,14 +49,14 @@ test:
 	$(PY) Tools/packtool/packtool.py validate Tests/Fixtures/test.solidsquare --no-assets
 
 klien-idle:
-	$(PY) Tools/packtool/build_klien_idle.py
+	$(PY) Tools/characters/build_klien_idle.py
 	$(PY) Tools/packtool/packtool.py validate Packs/klien
 	$(PY) Tests/characters/test_klien_idle.py
 
 REF ?= Packs/klien/reference/klien.png
 
 klien-animations:
-	$(PY) Tools/packtool/animate_klien.py --install
+	$(PY) Tools/characters/animate_klien.py --install
 	$(PY) Tools/packtool/packtool.py validate Packs/klien
 	$(PY) Tests/characters/test_klien_idle.py
 	$(PY) Tests/characters/test_klien_scenarios.py
@@ -74,7 +74,7 @@ klien-test:
 	./build/klien-verification/test-director Packs/klien/pack.json
 
 norn-animations:
-	$(PY) Tools/packtool/build_norn.py
+	$(PY) Tools/characters/build_norn.py
 	$(PY) Tests/characters/test_norn.py
 
 norn-pack: norn-animations
