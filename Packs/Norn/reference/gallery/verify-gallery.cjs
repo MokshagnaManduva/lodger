@@ -1,4 +1,4 @@
-// Usage: NODE_PATH=/path/to/node_modules node Packs/Norn/verify-gallery.cjs
+// Usage: NODE_PATH=/path/to/node_modules node Packs/Norn/reference/gallery/verify-gallery.cjs
 // Requires Playwright with Chromium; it is not a gallery runtime dependency.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -11,7 +11,7 @@ const { pathToFileURL } = require('node:url');
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(pathToFileURL(path.join(__dirname, 'gallary.html')).href);
+    await page.goto(pathToFileURL(path.join(__dirname, 'gallery.html')).href);
     await page.waitForFunction(() => document.querySelector('#load-status').textContent === '6 / 6 studies ready');
     assert.equal(await page.locator('.card').count(), 6);
     assert.equal(await page.locator('#speed').inputValue(), '1');
@@ -56,7 +56,7 @@ const { pathToFileURL } = require('node:url');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: '/tmp/norn-mobile.png', fullPage: true });
     const reduced = await browser.newPage({ reducedMotion: 'reduce' });
-    await reduced.goto(pathToFileURL(path.join(__dirname, 'gallary.html')).href);
+    await reduced.goto(pathToFileURL(path.join(__dirname, 'gallery.html')).href);
     await reduced.waitForFunction(() => document.querySelector('#load-status').textContent === '6 / 6 studies ready');
     assert.equal(await reduced.locator('#toggle-all').textContent(), 'Play all');
     assert.deepEqual(await reduced.locator('.frame-count').allTextContents(), Array(6).fill('01 / 06'));

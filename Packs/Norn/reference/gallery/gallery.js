@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const drafts = window.NORN_DRAFTS;
+  // Runtime studies name files relative to the pack root; the page says where that is.
+  const assetRoot = document.documentElement.dataset.assetRoot || '';
   const gallery = document.querySelector('#gallery');
   const toggleAll = document.querySelector('#toggle-all');
   const status = document.querySelector('#load-status');
@@ -79,7 +81,7 @@
       <div class="card-content"><h3>${draft.title}</h3><p class="description">${draft.description}</p>
         <div class="playback"><button class="play" type="button" disabled>Play</button><button class="step" type="button" aria-label="Next frame of ${draft.title}" disabled>Step →</button><output class="frame-count" aria-label="Current frame">01 / 06</output></div>
         <input class="scrubber" type="range" min="0" max="${draft.frames.length - 1}" step="1" value="0" aria-label="Frame for ${draft.title}" disabled>
-        <div class="card-meta"><span>${draft.frames.length} FRAMES · ${(draft.duration / 1000).toFixed(2)}s ${draft.runtimeLoop === 'none' ? 'ACTION · REPLAY' : 'LOOP'}</span><a href="${draft.src}" target="_blank" rel="noopener">Sprite sheet ↗</a></div>
+        <div class="card-meta"><span>${draft.frames.length} FRAMES · ${(draft.duration / 1000).toFixed(2)}s ${draft.runtimeLoop === 'none' ? 'ACTION · REPLAY' : 'LOOP'}</span><a href="${assetRoot}${draft.src}" target="_blank" rel="noopener">Sprite sheet ↗</a></div>
       </div>`;
     gallery.append(card);
     const canvas = card.querySelector('canvas');
@@ -117,7 +119,7 @@
       syncGlobalButton();
       reportLoading();
     };
-    study.image.src = draft.src;
+    study.image.src = assetRoot + draft.src;
     sync(study);
   });
   toggleAll.addEventListener('click', () => {

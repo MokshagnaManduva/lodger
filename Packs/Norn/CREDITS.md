@@ -8,10 +8,11 @@ this pack.
 
 ## Artwork provenance
 
-- `Norn.png`: project-owner-supplied character identity reference, retained unchanged.
-- `drafts/*.png`: prior generated motion studies; prompts preserved in `drafts.js`.
+- `reference/Norn.png`: project-owner-supplied character identity reference, retained unchanged.
+- `reference/gallery/drafts/*.png`: prior generated motion studies; prompts preserved in
+  `reference/gallery/drafts.js`.
 - `reference/runtime-v1/lifecycle-sheet.png`: new artwork generated on 2026-09-22
-  with the built-in imagegen tool, using only `Norn.png` as identity reference.
+  with the built-in imagegen tool, using only `reference/Norn.png` as identity reference.
   The exact prompt is recorded in `reference/runtime-v1/generation-prompt.txt`.
 - `reference/motion-v2/{sleep,held,fall}-sheet.png`: three new six-pose sheets
   generated with the built-in imagegen tool on 2026-09-22, referencing the lifecycle

@@ -1,9 +1,11 @@
 # Norn · desktop alchemist
 
 Norn is a **bundled Lodger character (v0.4.0)**, shipped in the app next to Klien and
-licensed CC BY-NC 4.0. Open [runtime.html](runtime.html) to inspect the exact runtime
-frames and timings. The original [gallary.html](gallary.html) remains the concept
-sketchbook; its spelling is retained for existing links. Both pages work directly from disk.
+licensed CC BY-NC 4.0. Open [runtime.html](reference/gallery/runtime.html) to inspect the exact runtime
+frames and timings. The original [gallery.html](reference/gallery/gallery.html) remains the concept
+sketchbook. Both pages work directly from disk. Everything that is not part of the
+shipped pack, including both galleries, the draft sheets and the identity reference
+`reference/Norn.png`, lives under `reference/`.
 
 Norn is a curious, slightly distracted alchemist accompanied by a floating root.
 Her movement language is careful footwork, expressive hands, and prop-driven
@@ -146,7 +148,7 @@ Default display scale is 2×; 1× and 3× are also supported.
 - `Tools/characters/build_norn.py`: deterministic compiler; generation is not part
   of a rebuild. It samples nearest-neighbor, thresholds existing source alpha,
   applies one shared palette, and writes masks from the resulting silhouettes.
-- `atlas/*.png`, `masks/*.mask`, `pack.json`, `preview.png`, `runtime.js`:
+- `atlas/*.png`, `masks/*.mask`, `pack.json`, `preview.png`, `reference/gallery/runtime.js`:
   generated output. Edit the sources and rebuild rather than patching these.
 
 The root, book and flask are baked into the body so they stay synchronized with
@@ -163,7 +165,8 @@ these key poses; no attachment anchors or independent root physics are claimed.
 | An unexpected reaction | Inhale, sneeze, sheepish recovery | Comic reaction |
 | Just one more chapter | Seated reading, doze, root nudge | Rest |
 
-Those six sheets remain concept references, not runtime textures. `drafts.js`
+Those six sheets (`reference/gallery/drafts/`) remain concept references, not runtime
+textures. `reference/gallery/drafts.js`
 retains their original generation prompts and per-pose timing. Both galleries
 support pause, step, scrub, tempo and background changes, reduced-motion startup,
 and suspension while the browser tab is hidden. Finite runtime actions replay in
