@@ -10,9 +10,11 @@ from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-import release
+SCRIPTS = Path(__file__).resolve().parents[2] / "Scripts"
+sys.path.insert(0, str(SCRIPTS))
+import release  # noqa: E402
 
-SCRIPT = Path(__file__).with_name("build-appcast.py")
+SCRIPT = SCRIPTS / "build-appcast.py"
 spec = importlib.util.spec_from_file_location("appcast", SCRIPT)
 appcast = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(appcast)

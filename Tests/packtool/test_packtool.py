@@ -4,7 +4,7 @@
 A linter that never fails is worthless. Each case below mutates a known-good
 manifest in one specific way and asserts that the intended check fires.
 
-    python3 Tools/packtool/test_packtool.py
+    python3 Tests/packtool/test_packtool.py
 """
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "Tools/packtool"))
 import packtool  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
 KLIEN = ROOT / "Packs" / "klien"
 MIN = ROOT / "Tests" / "Fixtures" / "test.solidsquare"
 

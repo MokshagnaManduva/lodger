@@ -34,7 +34,7 @@ def main():
         engine=REPO/'Engine/Sources/LodgerEngine'
         binary=OUT/'test-director'
         subprocess.run(['swiftc','-O',*[str(engine/f'{n}.swift') for n in ('Pack','Guard','Director')],
-            str(REPO/'Tools/packtool/test_klien_director.swift'),'-o',str(binary)],check=True)
+            str(REPO/'Tests/characters/test_klien_director.swift'),'-o',str(binary)],check=True)
         subprocess.run([str(binary),str(PACK/'pack.json')],check=True)
     # PackStore load/clip lookup for every active state; separate from visual review.
     for state in manifest['states']:

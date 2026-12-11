@@ -41,25 +41,25 @@ validate-dev:
 
 test:
 	$(PY) Scripts/embed-pack-schema.py --check
-	$(PY) Tools/packtool/test_packtool.py
-	$(PY) Tools/packtool/test_controls.py
-	$(PY) Tools/packtool/test_klien_idle.py
-	$(PY) Tools/packtool/test_klien_scenarios.py
-	$(PY) Tools/packtool/test_norn.py
+	$(PY) Tests/packtool/test_packtool.py
+	$(PY) Tests/packtool/test_controls.py
+	$(PY) Tests/characters/test_klien_idle.py
+	$(PY) Tests/characters/test_klien_scenarios.py
+	$(PY) Tests/characters/test_norn.py
 	$(PY) Tools/packtool/packtool.py validate Tests/Fixtures/test.solidsquare --no-assets
 
 klien-idle:
 	$(PY) Tools/packtool/build_klien_idle.py
 	$(PY) Tools/packtool/packtool.py validate Packs/klien
-	$(PY) Tools/packtool/test_klien_idle.py
+	$(PY) Tests/characters/test_klien_idle.py
 
 REF ?= Packs/klien/reference/klien.png
 
 klien-animations:
 	$(PY) Tools/packtool/animate_klien.py --install
 	$(PY) Tools/packtool/packtool.py validate Packs/klien
-	$(PY) Tools/packtool/test_klien_idle.py
-	$(PY) Tools/packtool/test_klien_scenarios.py
+	$(PY) Tests/characters/test_klien_idle.py
+	$(PY) Tests/characters/test_klien_scenarios.py
 
 # Every selectable look of the bundled characters, for art review.
 looks:
@@ -67,23 +67,23 @@ looks:
 	$(PY) Tools/packtool/looks.py Packs/Norn build/looks-norn.png
 
 klien-test:
-	$(PY) Tools/packtool/test_klien_idle.py
-	$(PY) Tools/packtool/test_klien_scenarios.py
+	$(PY) Tests/characters/test_klien_idle.py
+	$(PY) Tests/characters/test_klien_scenarios.py
 	@mkdir -p build/klien-verification
-	swiftc Engine/Sources/LodgerEngine/Pack.swift Engine/Sources/LodgerEngine/Guard.swift Engine/Sources/LodgerEngine/Director.swift Tools/packtool/test_klien_director.swift -o build/klien-verification/test-director
+	swiftc Engine/Sources/LodgerEngine/Pack.swift Engine/Sources/LodgerEngine/Guard.swift Engine/Sources/LodgerEngine/Director.swift Tests/characters/test_klien_director.swift -o build/klien-verification/test-director
 	./build/klien-verification/test-director Packs/klien/pack.json
 
 norn-animations:
 	$(PY) Tools/packtool/build_norn.py
-	$(PY) Tools/packtool/test_norn.py
+	$(PY) Tests/characters/test_norn.py
 
 norn-pack: norn-animations
 	$(PY) Tools/packtool/packtool.py build Packs/Norn --out build/Norn.pack
 
 norn-test:
-	$(PY) Tools/packtool/test_norn.py
+	$(PY) Tests/characters/test_norn.py
 	@mkdir -p build/norn-verification
-	swiftc Engine/Sources/LodgerEngine/Pack.swift Engine/Sources/LodgerEngine/Guard.swift Engine/Sources/LodgerEngine/Director.swift Tools/packtool/test_norn_director.swift -o build/norn-verification/test-director
+	swiftc Engine/Sources/LodgerEngine/Pack.swift Engine/Sources/LodgerEngine/Guard.swift Engine/Sources/LodgerEngine/Director.swift Tests/characters/test_norn_director.swift -o build/norn-verification/test-director
 	./build/norn-verification/test-director Packs/Norn/pack.json
 
 # Diagnostic defaults. One protocol-length idle sample:
@@ -154,9 +154,9 @@ separation:
 	./Scripts/check-separation.sh
 
 release-test:
-	$(PY) Scripts/test_release.py
+	$(PY) Tests/release/test_release.py
 	@mkdir -p build
-	swiftc Engine/Sources/lodger/UpdateFeed.swift Tests/UpdateFeedChecks.swift -o build/update-feed-checks
+	swiftc Engine/Sources/lodger/UpdateFeed.swift Tests/release/UpdateFeedChecks.swift -o build/update-feed-checks
 	./build/update-feed-checks
 
 release-check: app separation validate
