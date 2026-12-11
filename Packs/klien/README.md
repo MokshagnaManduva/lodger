@@ -68,4 +68,4 @@ idle-only pack, use `python3 Tools/characters/build_klien_idle.py --install`.
 Full runtime turnaround is unfinished. The new turnaround reference is concept artwork,
 not a replacement for the runtime pivot. Perch concepts belong to future work; no active
 perching behavior exists. Energy certification and live interaction acceptance remain open.
-See [current status](../../left.md) and [energy evidence](../../Docs/energy-protocol.md).
+See [current status](../../STATUS.md) and [energy evidence](../../Docs/energy-protocol.md).

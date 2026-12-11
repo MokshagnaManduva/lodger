@@ -322,7 +322,7 @@ Marks a state with no autonomous state timer or physics display link. Sprite ani
 stays in Core Animation. Input routing is an engine-owned exception: while a cursor overlaps
 a changing silhouette, a boundary deadline or temporary continuous-motion hover tracker
 keeps clicks targeted correctly. Stable pixels and cursors outside the panel add no routing
-wake. See [interaction verification](interaction-plan.md) and [energy scope](energy-protocol.md).
+wake. See [interaction verification](acceptance.md) and [energy scope](energy-protocol.md).
 
 `packtool validate` enforces the conditions that make this true, and will reject a quiescent
 state that declares `next`, `duration`, or motion, or whose clip is multi-frame and

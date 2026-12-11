@@ -94,7 +94,7 @@ Settings removes only user-installed packs, using Trash. Removing an override re
 bundled/development counterpart; source folders cannot be removed through this action.
 The September 30 app suite passed 30 checks using isolated preferences/temporary directories.
 Removal lifecycle tests use an injected move to a temporary recovery folder, not actual Trash.
-Live file-picker, alert and Trash acceptance remains open; see [product acceptance](product-acceptance.md).
+Live file-picker, alert and Trash acceptance remains open; see [product acceptance](acceptance.md).
 
 ## Verification
 

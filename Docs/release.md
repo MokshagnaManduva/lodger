@@ -6,7 +6,7 @@ services have not been configured or verified here.
 
 The scripts below are implemented tooling, not evidence of a completed public release.
 Product/import completion, desktop acceptance, energy certification and runtime turnaround
-art also remain open in [the current checklist](../left.md).
+art also remain open in [the current checklist](../STATUS.md).
 
 ## Build and checks
 

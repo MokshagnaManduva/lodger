@@ -17,17 +17,8 @@ The working tree contains a development build, with these implemented features:
 - render-server animation for idle/walking, with no autonomous timer/physics display link in quiescent states;
   changing silhouettes under a cursor use scoped input-routing work.
 
-Window perching and full turnaround runtime art are absent from the current development build.
-Manual update checking activates when an HTTPS feed is configured. Automatic installation
-and in-app archive signature verification remain unfinished. See
-[current status](left.md) and [future ideas](Docs/future-ideas.md).
-
-Release readiness remains open: final Settings/import and desktop input acceptance, energy
-certification, production artwork, and distribution testing. September 30 recorded 30 app
-checks, 306 generic engine checks and pack/art checks passing; the earlier September 22
-run included both working packs (308 total). These do not prove live desktop workflows.
-Quiet battery energy samples were deferred by the owner. See the
-[acceptance record](Docs/product-acceptance.md) for exact scope and next steps.
+Lodger is a development build, not a public release. What works, what is still open and
+the ordered next steps are in [STATUS.md](STATUS.md), the only file that records status.
 
 ## Build and test
 
@@ -54,7 +45,7 @@ Use **Settings…** to select/preview a character, change its size, reset charac
 set sound/volume, or adjust the behaviour controls that character declares (for example how
 often Klien wanders, or whether Norn walks about on her own). Installed packs
 can be moved to Trash; bundled/development source packs are protected. Resize and active
-replacement preserve position within display bounds. Actual desktop acceptance remains open.
+replacement preserve position within display bounds. Live desktop acceptance is open; see [STATUS.md](STATUS.md).
 
 Use **Add Character…** in Settings or the menu to import pack folders. Imports validate the
 manifest, referenced assets, contained paths and resource limits before ID-based replacement.
@@ -89,17 +80,18 @@ the human-readable explanation in [`Docs/PACK_FORMAT.md`](Docs/PACK_FORMAT.md).
 
 | Path | Purpose |
 |---|---|
-| `Engine/` | Reusable Swift engine and menu-bar application |
-| `Packs/` | Character packs and their authoring references |
-| `Tools/packtool/` | Validation, authoring, preview, and build tools |
+| `Engine/` | Reusable Swift engine, menu-bar application and engine self-tests |
+| `Packs/<id>/` | A character pack; `reference/` inside it holds source art that never ships |
+| `Tools/packtool/` | Generic validation, authoring, preview and build tools |
+| `Tools/characters/` | One reproducible builder per bundled character |
+| `Tests/` | Validator, character, release and app checks, plus synthetic fixtures |
 | `Schema/` | Pack manifest schema |
-| `Scripts/` | Bundle, separation, and release helpers |
+| `Scripts/` | Bundle, separation and release helpers |
 | `Assets/Branding/` | Project-owned app icon source |
-| `Docs/` | Current guidance and historical evidence |
+| `Docs/` | One document per subject; `Docs/history/` holds finished designs and dated records |
 | `site/` | Public website: landing page, docs and character gallery ([README](site/README.md)) |
 
-For the documentation index, read [`Docs/README.md`](Docs/README.md). For the engineering
-architecture, read [`CLAUDE.md`](CLAUDE.md).
+[`CLAUDE.md`](CLAUDE.md) holds the rules, the architecture and the map of every document.
 
 ## Licensing
 

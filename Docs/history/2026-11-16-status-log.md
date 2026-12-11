@@ -22,7 +22,7 @@ current checklist; historical plans and passing component tests do not override 
 The import loader now validates manifests, state references, images, sounds and masks;
 rejects unsafe paths and symlinks; and replaces by pack ID. Injected move failures verify
 restoration and preservation of the previous copy. Recovery failures retain and identify
-the backup. See [the exact guarantees and limits](Docs/pack-installation.md), including
+the backup. See [the exact guarantees and limits](../pack-installation.md), including
 manual recovery after interruption between filesystem renames.
 
 `packtool generate` creates directories and an incomplete manifest. It generates no artwork
@@ -36,7 +36,7 @@ Pack format 2 adds typed `tuning` controls (sliders and toggles), `weightBy`,
 slider-valued event thresholds and `controls.changed`. Klien 0.5.0 has nine controls
 and Norn 0.4.0 five; both are bundled in `Lodger.app` by one rule, with Klien as the
 first-run default. The owner confirmed Norn's licence as CC BY-NC 4.0.
-See [the design](Docs/superpowers/specs/2026-11-15-norn-deployment-behaviour-controls-design.md).
+See [the design](2026-11-15-norn-deployment-behaviour-controls-design.md).
 
 Recorded results on branch `norn-deployment`: **349/349 engine checks** with both
 packs (347 generic), **55/55 app checks**, **92 Norn Director checks**, Klien Director
@@ -106,7 +106,7 @@ The final bundle/live acceptance was not completed before the session interrupti
 Computer-use approval review rejected opening the isolated acceptance app. The owner
 offered to enable access; no successful access was recorded. Hardware click delivery,
 focus preservation and the live Settings/import workflows remain unsigned off.
-See [the acceptance record and next-session checklist](Docs/product-acceptance.md).
+See [the acceptance record and next-session checklist](../acceptance.md).
 
 ### Norn animation polish — 2026-09-25
 
@@ -114,7 +114,7 @@ Local pack v0.3.0 adds alternating walk silhouettes, a visible flask-to-belt
 transfer for greeting, and dedicated sitting/standing poses. Reading shares the
 seated endpoint; greeting and standing return to the canonical neutral pixels.
 There are 58 stored cells (including copied endpoints), 12 clips and 12 states.
-See [polish notes](Packs/Norn/reference/polish-v3/README.md). The behavior graph
+See [polish notes](../../Packs/Norn/reference/polish-v3/README.md). The behavior graph
 and generic engine are unchanged. Full desktop and energy acceptance remain open.
 
 ### Norn art and runtime milestone — 2026-09-22
@@ -125,8 +125,8 @@ gallery. Original reference/draft image bytes are retained. Character behavior
 uses the existing generic engine. `make norn-test` checks art and Director
 behavior; `make norn-pack` exports runtime assets to `build/Norn.pack`.
 Sleep, held and falling now each have six distinct poses; no runtime clip is
-single-frame. See [Norn's notes](Packs/Norn/README.md) and
-[current verification](Packs/Norn/reference/motion-v2/verification.md).
+single-frame. See [Norn's notes](../../Packs/Norn/README.md) and
+[current verification](../../Packs/Norn/reference/motion-v2/verification.md).
 
 The September 25 polish supersedes the earlier walk/greeting/seated-transition gaps.
 Still open: arbitrary-interrupt/prop continuity polish, the high-five/page/sneeze concepts,
@@ -142,7 +142,7 @@ Runtime schema, semantic and asset validation and ID-based replacement are imple
 and `make release-test` passed; release regressions remain 7 Python tests and 12 Swift checks.
 The new checks cover corrupt manifests/images/masks, paths and symlinks, duplicate IDs,
 legacy folder replacement, collisions, and commit/restoration failure with preserved bytes.
-See [installation policy](Docs/pack-installation.md). Live import UI acceptance and
+See [installation policy](../pack-installation.md). Live import UI acceptance and
 manual recovery after abrupt termination remain separate from these automated checks.
 
 ### Stationary-cursor routing milestone — 2026-09-22
@@ -152,7 +152,7 @@ are implemented. Stationary cursors update in both opacity directions; stable pi
 cursor-away cases add no animation timer. Walking targets its current displayed position;
 pet-owned presses keep their drag/release. The final local suite passed **308/308 checks**
 including both working packs; pack/art and separation checks and the ad-hoc app build passed.
-See [interaction evidence](Docs/interaction-plan.md). Hardware click delivery/focus and the new hover energy measurements remain acceptance work.
+See [interaction evidence](../acceptance.md). Hardware click delivery/focus and the new hover energy measurements remain acceptance work.
 
 ### Previous project checks
 
@@ -188,7 +188,7 @@ isolated-idle test, and the observations do not establish the source of the vari
 Retain the **<7 CPU seconds per idle hour** target. Repeat isolated-idle and normal-behavior
 runs separately on a quiet machine; measure WindowServer, wakeups, memory, package power and
 Energy Impact. Recheck the final app after product changes. The energy gate is not implemented.
-See [measurement history and scope](Docs/energy-protocol.md).
+See [measurement history and scope](../energy-protocol.md).
 
 ## Next work, in order
 
@@ -207,9 +207,9 @@ See [measurement history and scope](Docs/energy-protocol.md).
    update keys/hosting, notarize, then verify fresh install and update delivery.
 
 Perching is excluded from the current runtime and belongs in
-[future ideas](Docs/future-ideas.md). Its concept art does not reactivate the feature.
+[future ideas](../future-ideas.md). Its concept art does not reactivate the feature.
 
-The public website is tracked separately in [site/STATUS.md](site/STATUS.md). It does not
+The public website is tracked separately in [site/STATUS.md](../../site/STATUS.md). It does not
 block the acceptance steps above. Root license/credits files exist; their presence does not
 complete owner approval or asset provenance review.
 
@@ -225,8 +225,84 @@ make release-check
 ```
 
 `release-check` rebuilds an ad-hoc bundle. Run it before signing. Follow
-[the release sequence](Docs/release.md) for Developer ID signing, notarization and generating
+[the release sequence](../release.md) for Developer ID signing, notarization and generating
 the feed without changing a signed archive.
 
-Read [interaction acceptance](Docs/interaction-plan.md),
-[the pack contract](Docs/PACK_FORMAT.md), and [the documentation index](Docs/README.md).
+Read [interaction acceptance](../acceptance.md),
+[the pack contract](../PACK_FORMAT.md), and [the documentation index](../../CLAUDE.md).
+
+---
+
+## Status blocks removed from `CLAUDE.md` on 2026-12-11
+
+Kept verbatim. Current status is in `STATUS.md` at the repository root.
+
+**2026-11-15 — development build; release incomplete.** Two characters are bundled:
+Klien (0.5.0) and Norn (0.4.0, CC BY-NC 4.0 confirmed by the owner). Pack format 2 adds
+pack-declared Settings controls: sliders (`scaleBy`, `weightBy`, event thresholds via
+`{"knob": name}`) and toggles (read by the `flag` guard), plus the `controls.changed`
+event. Format 1 packs still load. Klien has nine controls, Norn five; Norn's wandering is
+off by default so her resting states stay quiescent. Design and plan:
+`Docs/superpowers/specs/2026-11-15-norn-deployment-behaviour-controls-design.md`.
+Settings is now three tabs (Character, Behaviour, General). General holds app-level
+options that apply to any character and add no timer: Show character (hidden means no
+pet exists), Opacity, Stay in place (`Director.allowsAutonomousWalking`), Calmer on
+battery (`Director.pace`, driven by the IOKit power-source notification) and Launch at
+login (`SMAppService`, behind the `LoginItem` seam). Behaviour has per-control and
+whole-character reset. Spec: `Docs/superpowers/specs/2026-11-15-settings-redesign-app-controls-design.md`.
+Packs can also declare `appearance` choices: colour maps applied once when an atlas
+loads (`Recolor.swift`), never per frame and never touching alpha, so masks and anchors
+stay valid. Klien offers four colourways and three emblem metals, Norn four potion
+colours (`make looks` renders them); the owner approved these looks on 2026-11-16. Settings
+has a fourth tab, Appearance. Spec: `Docs/superpowers/specs/2026-11-15-appearance-variants-design.md`.
+Recorded November 15: 377 engine checks with both packs, 89 app checks, 92 Norn and all
+Klien Director checks, pack/art, separation and release checks passed.
+Live desktop acceptance of the new Settings window and controls has not been done.
+
+**Earlier status, 2026-09-30.** Klien holds a small gold
+sun emblem in his free hand and occasionally tosses it. The current art has compact
+leg poses and revised hand transitions. Source: `Packs/klien/reference/all-scenarios-v1/`; rebuild with
+`make klien-animations`. The approved `reference/idle-v2/` remains archived.
+
+Core engine, menu/pack discovery, basic settings, staged imports, persisted size controls,
+render-server walking, mirroring, per-part hit testing, spring lag, tuning application and
+audio plumbing are built.
+`orientFrames` was deliberately removed. The active idle CPU target is <7 s/hour;
+measurement scope and results are recorded in `Docs/energy-protocol.md` and the
+animation source's verification record.
+
+**Current backlog:** `left.md`. Remaining work includes full turnaround and system interaction
+verification, quieter energy measurements, final branding/licensing, signing/notarization and
+updates. Klien is intentionally silent. Window perching was removed from the current runtime
+and is documented only as a future idea.
+
+Settings now has preview/metadata, removal to Trash, size/personality reset, volume and
+referenced personality controls. Resize/switch/replacement preserves screen position;
+failed/unrelated imports retain the running pet. Live controls/import/Trash and pointer
+acceptance remain open; see `Docs/product-acceptance.md`. Imports enforce runtime
+schema/assets and path containment (see
+`Docs/pack-installation.md` for limits and recovery); generic `generate`
+produces an incomplete scaffold and `preview` is static. Manual update checks only open a URL.
+Hosted CI, production signing/notarization, automatic updates, and energy certification are open.
+Recorded September 30: 30 app checks, 306 generic engine checks and pack/art checks passed.
+A final scroll-origin adjustment followed that app run; rerun and rebuild before acceptance.
+September 22 historically passed 308 engine checks including both packs and 19 release checks.
+Quiet battery energy samples were deferred by the owner September 30; no new certification
+was performed. Computer-use access to the isolated acceptance app was rejected.
+
+```bash
+make test              # validator and native-art acceptance checks
+make engine-test       # engine checks (the runner reports the current total)
+make app-test          # isolated Settings/import/controller checks
+make klien-test        # Klien art and Director checks, including his controls
+make norn-test         # Norn art and Director checks, including her controls
+make release-check     # builds the app and verifies the bundled packs
+make klien-animations  # regenerate active art, atlas, masks and gallery
+make app               # local ad-hoc signed bundle
+```
+
+Characters are discovered in `~/Library/Application Support/Lodger/Packs/` and
+the bundle. Invalid folders are named in the menu with their loading error.
+The runtime loader enforces the embedded schema, semantic references, decoded assets and
+contained paths. Imports replace by ID and preserve/report backups on restoration failure.
+See `Docs/pack-installation.md` for limits and crash-recovery boundaries.

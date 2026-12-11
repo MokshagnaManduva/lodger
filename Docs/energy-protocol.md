@@ -27,7 +27,7 @@ energy certification was completed. Settings/import changes must be included in 
 build before resuming. The machine was on AC power; `sudo -n powermetrics` returned
 “a password is required”, so no privileged wakeup/package-power results were obtained.
 
-Resume after [product and pointer acceptance](product-acceptance.md):
+Resume after [product and pointer acceptance](acceptance.md):
 
 1. Build release, close Settings and menus, record app/pack versions and binary hashes.
    Use a quiet machine on battery, display awake, and avoid input during idle samples.

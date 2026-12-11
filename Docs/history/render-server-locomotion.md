@@ -1,7 +1,7 @@
 # Historical implementation note: render-server locomotion
 
 This plan is complete and retained as an engineering record. It is not the current backlog;
-see [current status](../left.md).
+see [current status](../../STATUS.md).
 
 Walking resolves one bounded segment up front, resizes the host window once, and animates the
 host layer in Core Animation. The engine does not move the window on every frame and does not
@@ -14,4 +14,4 @@ short-lived actively integrated paths. The render-server proof is recorded in th
 documentation and exercised by the engine tests.
 
 Remaining measurements—especially WindowServer overhead and whole-system power—belong to the
-[energy protocol](energy-protocol.md), not to this historical design note.
+[energy protocol](../energy-protocol.md), not to this historical design note.
