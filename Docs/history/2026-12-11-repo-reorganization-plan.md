@@ -8,7 +8,7 @@
 
 **Tech Stack:** git, GNU make, Python 3, Swift (SwiftPM and `swiftc`).
 
-**Spec:** `Docs/superpowers/specs/2026-12-11-repo-reorganization-design.md`
+**Spec:** `Docs/history/2026-12-11-repo-reorganization-design.md`
 
 ## Global Constraints
 

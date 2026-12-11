@@ -20,7 +20,7 @@ is current; format 1 packs still load.
 | App-level options | Show character, Opacity, Stay in place, Calmer on battery, Launch at login |
 | Pack import | Runtime schema, semantic and asset validation, contained paths, staged replacement by ID with tested rollback |
 | Updates | Manual HTTPS feed check that opens a download URL |
-| CI | The hosted macOS workflow passes: pack and art checks, engine checks with both characters, both Director suites, separation, release tests |
+| CI | The hosted macOS workflow runs pack and art checks, engine checks with both characters, both Director suites, separation and release tests. Last observed passing on 2026-12-11 at commit `a20639d`, which contains every code move of the reorganization |
 
 ## Last verified
 
@@ -30,7 +30,12 @@ is current; format 1 packs still load.
 - **377/377 engine checks** with both packs; **92 Norn Director checks**; 12 update-feed checks.
 - `make klien-animations`, `make norn-animations` and `make klien-idle` rebuild both packs
   with no change to any tracked file.
-- `make app-test` and `make release-check`: see the final verification entry below.
+- **89/89 app checks** (`make app-test`) and `make release-check` pass.
+- The bundled packs are byte-identical to the bundle built before the reorganization, with
+  one intended exception: Norn's `CREDITS.md`, whose three file paths now name the moved
+  reference files.
+- Both galleries in `Packs/Norn/reference/gallery/` load from disk in a headless browser
+  (12 of 12 runtime studies; the original six-study check passes).
 
 ## Open work
 
@@ -42,6 +47,7 @@ is current; format 1 packs still load.
 | Authoring tools | `packtool generate` makes an incomplete scaffold and `preview` is a static contact sheet. Missing: a valid starter pack, reproducible generic animation generation, animated previews with anchor traces, `doctor`, the remaining generic lint |
 | Art | Klien: native runtime turnaround, transition polish, art acceptance. Norn: interrupt and prop continuity polish; the high-five, page and sneeze concepts. Perching stays deferred |
 | CI | `make app-test` and `make release-check` are not in the workflow. Separation coverage could go beyond asset extensions and character names |
+| Tooling | `Tools/packtool/` is not fully generic yet: `audit_cells.py`, `audit_reference.py`, `measure_energy.py` and the `palette`/`pixelize` defaults in `packtool.py` still default to a bundled character's paths |
 | Branding and licences | Owner approval of the app licence choice, asset provenance and attribution, branding, support metadata. Norn's CC BY-NC 4.0 is confirmed |
 | Packaging | Credentialed Developer ID signing, accepted notarization, final distribution, clean-machine install test |
 | Updates | Hosted feed and key configuration, end-to-end delivery, in-app authenticated download, automatic installation |

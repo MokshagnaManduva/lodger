@@ -1,3 +1,6 @@
+> **Historical record.** This was `left.md`, the status file until 2026-12-11. Nothing below
+> is current; the live status is [STATUS.md](../../STATUS.md). The text is kept unchanged.
+
 # Current status and remaining work
 
 Updated 2026-09-30 from the working tree and recorded session results. **Lodger is a working development build,

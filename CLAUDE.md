@@ -106,9 +106,14 @@ controls so the Command Line Tools build remains independent of SwiftUI macro av
   reverse — easy to add later, and it would multiply the energy budget before we have
   proven it once.
 - **Audio: plumbing in, silent by default.** Playback is disabled until opted in; the saved
-  volume defaults to 0.4. Neither bundled character has sound assets. Audible playback and
-  system mute/Do Not Disturb behavior still need verification before they become release
-  promises.
+  volume defaults to 0.4. Klien is intentionally silent and Norn has no sound assets.
+  Audible playback and system mute/Do Not Disturb behavior still need verification before
+  they become release promises.
+- **App-level options add no timer.** Settings' General tab holds options that apply to any
+  character: Show character (hidden means no pet exists), Opacity, Stay in place
+  (`Director.allowsAutonomousWalking`), Calmer on battery (`Director.pace`, driven by the
+  IOKit power-source notification) and Launch at login (`SMAppService`, behind the
+  `LoginItem` seam). A new one must be event-driven too.
 - **Window perching is out of the runtime.** It is a future idea only (`Docs/future-ideas.md`).
 - **`orientFrames` was deliberately removed.** Do not reintroduce it.
 
@@ -127,7 +132,7 @@ Engine/            Swift package
 Packs/<id>/        a character: pack.json, atlas/, masks/, preview.png, LICENSE, CREDITS.md, README.md
   reference/       source art, drafts, galleries, verification notes — never shipped
 Schema/pack.schema.json     the normative pack schema
-Tools/packtool/    generic asset pipeline CLI and helpers; nothing character-specific
+Tools/packtool/    generic asset pipeline CLI and helpers
 Tools/characters/  one reproducible builder per bundled character
 Tests/
   packtool/        validator tests
@@ -193,7 +198,9 @@ make test && LODGER_TEST_PACKS=Packs/klien:Packs/Norn make engine-test \
   When the work lands, move both to `Docs/history/`.
 - **A test** → `Tests/`, in the folder for what it tests. Engine checks go in the self-test target.
 - **Anything about one character** → that character's `Packs/<id>/`, its builder in
-  `Tools/characters/`, its checks in `Tests/characters/`. Never in `Engine/` or `Tools/packtool/`.
+  `Tools/characters/`, its checks in `Tests/characters/`. Never in `Engine/`, and nothing new
+  in `Tools/packtool/` (a few helpers there still default to a bundled character's paths;
+  see `STATUS.md`).
 - **Build output and scratch files** → `build/` (ignored). Never the repository root.
 
 **Keep character assets out of `Engine/` and character logic out of the reusable engine.**
@@ -288,8 +295,10 @@ Each rule below is stated in full, with the measurement that produced it, in
    continuous walking/bobbing. These stop outside the panel or when paused.
 2. All sprite animation is `CAKeyframeAnimation` on `contentsRect`,
    `calculationMode = .discrete`, committed once.
-3. A display link exists **only** during falling or unsettled physics, and is invalidated
-   the instant motion settles. Use `NSView.displayLink(target:selector:)`.
+3. A physics display link exists **only** during falling or unsettled springs, and is
+   invalidated the instant motion settles. Walking does not use one (rule 9). The only other
+   display link is rule 1's temporary hover-routing link. Use
+   `NSView.displayLink(target:selector:)`.
 4. Any remaining timer gets `tolerance >= 10% of its interval`. Long idle waits use one
    coalesced dispatch timer with generous leeway.
 5. The global mouse monitor is installed **only** while some reachable state's interrupts
@@ -297,9 +306,10 @@ Each rule below is stated in full, with the measurement that produced it, in
 6. Observe and react to occlusion, sleep/wake, screen changes, Low Power Mode and
    on-battery; collapse to static poses or scale liveliness down accordingly.
 7. Atlases load lazily per page and evict after a configurable unused interval.
-8. **Avoid polling:** use a notification or a known deadline. `IdleWatcher` is the one
-   sanctioned exception, because macOS has no "user went idle" notification; it sleeps for
-   exactly the remaining interval instead of sampling.
+8. **Avoid polling:** use a notification or a known deadline. There are two sanctioned
+   exceptions: the narrow continuous-hover routing work in rule 1, and `IdleWatcher`,
+   because macOS has no "user went idle" notification. `IdleWatcher` sleeps for exactly the
+   remaining interval instead of sampling.
 9. **Never move the window from a per-frame tick.** Walking resolves the whole stretch up
    front, sizes the window once, and animates the `rig` layer (`Walk.swift`,
    `Pet.startWalkStretch`). Walking has no display link at all.
@@ -316,7 +326,7 @@ Each rule below is stated in full, with the measurement that produced it, in
 |---|---|
 | CPU seconds per idle hour | **< 7 s** (~0.19%), always a median of several runs |
 | Timers in a quiescent state | **0** |
-| Display link while walking | **none** |
+| CPU while walking | as low as the platform allows: render-server locomotion, no physics display link |
 | Idle wake-ups, deep idle | **0/s** |
 
 Never loosen a target without recording a measurement and a reason.
