@@ -32,6 +32,24 @@ final class MenuBar: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
+        // The same menu, by the same rules, on the character itself.
+        let onCharacter = NSMenu()
+        onCharacter.delegate = self
+        app.contextMenu = onCharacter
+    }
+
+    /// Never drawn - an accessory app has no menu bar of its own - but key
+    /// equivalents are looked up here, so without it the Settings window ignores
+    /// Command-W, Command-M, Command-comma and Command-Q.
+    func keyboardMenu() -> NSMenu {
+        let main = NSMenu(), holder = NSMenuItem(), menu = NSMenu()
+        add(menu, "Settings…", #selector(showSettings)).keyEquivalent = ","
+        menu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        menu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        add(menu, "Quit Lodger", #selector(quit)).keyEquivalent = "q"
+        holder.submenu = menu
+        main.addItem(holder)
+        return main
     }
 
     // MARK: building on demand
@@ -48,12 +66,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
             empty.isEnabled = false
             menu.addItem(empty)
         } else {
-            let header = NSMenuItem(title: "Character", action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
+            menu.addItem(.sectionHeader(title: "Character"))
             for loaded in app.packs {
                 let id = loaded.pack.identity.id
-                let mi = NSMenuItem(title: "  " + loaded.pack.identity.name,
+                let mi = NSMenuItem(title: loaded.pack.identity.name,
                                     action: #selector(pick(_:)), keyEquivalent: "")
                 mi.target = self
                 mi.representedObject = id
@@ -64,19 +80,28 @@ final class MenuBar: NSObject, NSMenuDelegate {
         }
 
         if !app.packs.isEmpty {
-            add(menu, Preferences.hidden ? "Show Character" : "Hide Character", #selector(toggleHidden))
+            menu.addItem(.separator())
+            let name = app.activePack?.identity.name ?? "Character"
+            add(menu, (Preferences.hidden ? "Show " : "Hide ") + name, #selector(toggleHidden))
+            let stay = add(menu, "Stay in Place", #selector(toggleStay))
+            stay.state = Preferences.stayInPlace ? .on : .off
+            if app.activeHasSound {
+                add(menu, "Sound", #selector(toggleAudio)).state = Preferences.audioEnabled ? .on : .off
+            }
         }
 
         // Anything that looks like a pack but will not load says why, rather than
         // being silently skipped.
         if !app.failures.isEmpty {
             menu.addItem(.separator())
-            let h = NSMenuItem(title: "Will not load", action: nil, keyEquivalent: "")
-            h.isEnabled = false
-            menu.addItem(h)
+            menu.addItem(.sectionHeader(title: "Will Not Load"))
             for f in app.failures {
-                let mi = NSMenuItem(title: "  \(f.url.lastPathComponent): \(f.reason)",
+                // A reason can be a paragraph, and a menu is as wide as its widest
+                // item. The whole of it is in the tooltip.
+                let text = "\(f.url.lastPathComponent): \(f.reason)"
+                let mi = NSMenuItem(title: text.count > 60 ? text.prefix(59) + "…" : text,
                                     action: nil, keyEquivalent: "")
+                mi.toolTip = text
                 mi.isEnabled = false
                 menu.addItem(mi)
             }
@@ -85,15 +110,17 @@ final class MenuBar: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         add(menu, "Add Character…", #selector(addCharacter))
         add(menu, "Reveal Characters Folder", #selector(revealFolder))
-        add(menu, "Settings…", #selector(showSettings))
-        add(menu, "About Lodger", #selector(showAbout))
-        add(menu, "Check for Updates…", #selector(checkForUpdates))
-
-        let audio = add(menu, "Sound", #selector(toggleAudio))
-        audio.state = Preferences.audioEnabled ? .on : .off
 
         menu.addItem(.separator())
-        menu.addItem(diagnostics())
+        add(menu, "Settings…", #selector(showSettings)).keyEquivalent = ","
+        add(menu, "Check for Updates…", #selector(checkForUpdates))
+        add(menu, "About Lodger", #selector(showAbout))
+
+        // For whoever is checking the idle-cost rules, not for everyday use.
+        if NSEvent.modifierFlags.contains(.option) {
+            menu.addItem(.separator())
+            menu.addItem(diagnostics())
+        }
 
         menu.addItem(.separator())
         add(menu, "Quit Lodger", #selector(quit)).keyEquivalent = "q"
@@ -140,7 +167,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
     // MARK: actions
 
     @objc private func pick(_ sender: NSMenuItem) {
-        app.activate(id: sender.representedObject as? String)
+        // Choosing the character already running would only restart it.
+        guard let id = sender.representedObject as? String, id != app.activeID else { return }
+        app.activate(id: id)
     }
 
     @objc private func addCharacter() {
@@ -149,6 +178,11 @@ final class MenuBar: NSObject, NSMenuDelegate {
 
     @objc private func toggleHidden() {
         app.setHidden(!Preferences.hidden)
+        settings?.refresh()
+    }
+
+    @objc private func toggleStay() {
+        app.setStayInPlace(!Preferences.stayInPlace)
         settings?.refresh()
     }
 
@@ -172,6 +206,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         app.reload()
         let credits = NSAttributedString(string: app.creditsText,
             attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)])
+        NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .credits: credits,
             .applicationIcon: NSImage(named: NSImage.Name("AppIcon")) as Any

@@ -34,6 +34,7 @@ public final class PetPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .stationary,
                               .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
+        canHide = false                           // survives "Hide Others" in any app
         isReleasedWhenClosed = false
 
         let view = NSView(frame: CGRect(origin: .zero, size: size))

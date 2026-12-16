@@ -166,7 +166,7 @@ this as "how many times per second a timer fired, averaged over the sample inter
 
 `make energy-check` is a planned release gate, not an existing command. Current
 measurements use `make soak` and the Klien verification script. The menu Diagnostics
-submenu samples state, scheduler timers, display-link status and window enumerations
+submenu (hold Option while opening the menu) samples state, scheduler timers, display-link status and window enumerations
 when opened; there is no option-click HUD. A quiescent state must have no scheduler timer.
 
 ---

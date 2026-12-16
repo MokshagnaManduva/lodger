@@ -26,23 +26,35 @@ let menuBar = MenuBar(app: controller, onQuit: {})
 let menu = NSMenu()
 menuBar.menuNeedsUpdate(menu)
 let originalItems = menu.items
-let soundItem = originalItems.first { $0.title == "Sound" }!
-let originalSoundState = soundItem.state
+check(!originalItems.contains { $0.title == "Sound" }, "no sound switch is offered when nothing can make a sound")
+let stayItem = originalItems.first { $0.title == "Stay in Place" }!
+let originalStayState = stayItem.state
 menuBar.menuWillOpen(menu)
-Preferences.audioEnabled.toggle()
+Preferences.stayInPlace.toggle()
 for _ in 0..<3 { menuBar.menuNeedsUpdate(menu) }
 check(menu.items.count == originalItems.count && zip(menu.items, originalItems).allSatisfy { $0 === $1 },
       "open menu preserves item identities across update requests")
-check(soundItem.state == originalSoundState, "open menu keeps its displayed snapshot stable")
+check(stayItem.state == originalStayState, "open menu keeps its displayed snapshot stable")
 menuBar.menuDidClose(menu)
 menuBar.menuNeedsUpdate(menu)
-check(menu.items.first { $0.title == "Sound" }!.state != originalSoundState,
+check(menu.items.first { $0.title == "Stay in Place" }!.state != originalStayState,
       "reopened menu refreshes changed preferences")
-Preferences.audioEnabled.toggle()
+Preferences.stayInPlace.toggle()
+check(menu.items.allSatisfy { $0.title.count <= 60 }, "no menu item is wide enough to stretch the menu")
+let shortcuts = Set(menuBar.keyboardMenu().items[0].submenu!.items.map(\.keyEquivalent))
+check(shortcuts == [",", "w", "m", "q"], "the Settings window answers the standard shortcuts")
 let ids = controller.packs.map { $0.pack.identity.id }
 check(ids.count >= 2, "both development packs discover")
 let first = ids[0], second = ids[1]
 controller.activate(id: first)
+check(!controller.pet!.panel.canHide, "Hide Others in another app leaves the character on screen")
+check(controller.contextMenu != nil && controller.pet!.onSecondaryClick != nil, "right-clicking the character reaches the menu")
+menuBar.menuNeedsUpdate(menu)
+let firstItem = menu.items.first { $0.representedObject as? String == first }!
+let undisturbed = controller.pet!
+_ = menuBar.perform(firstItem.action!, with: firstItem)
+check(controller.pet === undisturbed, "choosing the running character again does not restart it")
+check(menu.items.contains { $0.title == "Hide " + undisturbed.loaded.pack.identity.name }, "the menu names the character it would hide")
 let pack = controller.pet!.loaded.pack
 let pos = CGPoint(x: controller.pet!.world.left + 60, y: controller.pet!.world.floor)
 controller.pet!.place(at: pos)

@@ -87,7 +87,10 @@ id replaces it. `requires` declares capabilities the engine must grant:
 
 All values are **logical (native art) pixels**. `ground` is the feet contact point inside the
 cell; every frame is registered onto it, so a stable ground point is what stops the character
-jittering between frames.
+jittering between frames. `ground.x` need not be the middle of the cell: the engine stands the
+character on it and mirrors about it, so turning round never moves the feet. A walk's `speed` is
+in these same pixels per second, so a character shown at 2× covers twice the distance and its
+feet do not slide.
 
 **Ship 1x art only.** With `pixelPerfect` and integer `scaleSteps`, a nearest-neighbour upscale
 is bit-identical to an authored @2x asset, so @2x assets quadruple memory for no visual gain.
@@ -351,6 +354,15 @@ quiescent state.** A pet with none is a pet that never stops costing power.
 `{"not": {...}}`
 
 Comparison operators are `lt` `lte` `gt` `gte` `eq`.
+
+Numbers in events are thresholds (`pointer.near` fires at or below its value, the others at or
+above). Directions and booleans match exactly: `{"power.onBattery": false}` fires only when the
+machine goes back to mains, and each `edge.reached` only for the edge it names.
+
+If a walk reaches an edge, a fall lands or a drag is released and the state listens for none of
+those events, the engine takes the state's ordinary `next`. A pack should still declare them;
+this only means that forgetting one cannot freeze the character. A drag begun during a state that
+ignores `pointer.grab` takes hold as soon as a state that listens for it is entered.
 
 There is deliberately no way to write an arbitrary expression. If you need a verb that does not
 exist, it is an engine change and a format-version bump — that seam is what keeps packs inert.

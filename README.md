@@ -40,7 +40,7 @@ make release-check    # local release gate
 ## Use the app
 
 Open `build/Lodger.app`. Lodger appears in the menu bar and starts Klien; Norn is bundled
-too and can be chosen from the menu or Settings.
+too and can be chosen from the menu or Settings. Right-click the character for the same menu.
 Use **Settings…** to select/preview a character, change its size, reset character defaults,
 set sound/volume, or adjust the behaviour controls that character declares (for example how
 often Klien wanders, or whether Norn walks about on her own). Installed packs

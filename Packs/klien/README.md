@@ -1,4 +1,7 @@
-# Klien — sun-emblem polish (0.5.0)
+# Klien — sun-emblem polish (0.5.1)
+
+0.5.1 changes behaviour only: he can be picked up from every state, and a click while he
+is walking is answered with a hat tip. The artwork is unchanged from 0.5.0.
 
 ## Looks (0.5.0)
 

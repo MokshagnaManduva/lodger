@@ -36,6 +36,12 @@ struct TossAcceptance {
             _ = director.enter(state, reason: "pointer acceptance")
             precondition(director.deliver(event: "pointer.click", context)?.state == "tipping_hat")
         }
+        for name in pack.states.keys where name != "held" {
+            _ = director.enter(name, reason: "grab acceptance")
+            precondition(director.deliver(event: "pointer.grab", context)?.state == "held", "cannot be picked up while \(name)")
+        }
+        _ = director.enter("walking", reason: "click acceptance")
+        precondition(director.deliver(event: "pointer.click", context)?.state == "tipping_hat", "a click while walking must be answered")
         try controls(pack, context)
         print("Pointer Director: click from idle/watching, nearby fast reaction and distant fast rejection PASS")
         print("Toss Director: 1.2s scheduled completion, idle return, eight airborne interruption routes and threshold rejection PASS")

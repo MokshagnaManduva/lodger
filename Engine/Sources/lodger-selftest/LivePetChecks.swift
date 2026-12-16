@@ -217,6 +217,16 @@ func runLivePetChecks() throws {
         check(near(l, r, 0.01) && near(l, 400, 1), "turning pivots on the feet, not the middle of the cell", "left \(l), right \(r)")
     }
 
+    // Two launches should not be the same day twice.
+    do {
+        let pack = try livePack(#"""
+        {"a":{"clip":"brief","duration":"clip","next":[{"state":"a","weight":1},{"state":"b","weight":1}]},
+         "b":{"clip":"brief","duration":"clip","next":[{"state":"a","weight":1},{"state":"b","weight":1}]}}
+        """#, initial: "a")
+        func day() -> [String] { let p = Pet(loaded: pack); return (0..<64).compactMap { _ in p.director.timeout(Guard.Context())?.state } }
+        check(day() != day(), "each run makes its own choices")
+    }
+
     // A hand is never perfectly still: a click with a pixel of travel is a click.
     do {
         let v = ClickForwardingView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))

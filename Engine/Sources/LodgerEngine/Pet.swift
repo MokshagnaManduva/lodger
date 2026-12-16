@@ -117,7 +117,8 @@ public final class Pet {
 
     public init(loaded: PackStore.Loaded, scale: Int? = nil,
                 appearance: [String: String] = [:],
-                seed: UInt64 = 0x9E3779B97F4A7C15) {
+                // A fixed default would replay the same day after every launch.
+                seed: UInt64 = .random(in: .min ... .max)) {
         self.loaded = loaded
         let stage = loaded.pack.stage
         self.displayScale = scale ?? stage.defaultScale

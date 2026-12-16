@@ -32,6 +32,8 @@ func runApp(devPaths: [URL]) -> Never {
     }
     _ = menuBar   // held for the lifetime of the process
 
+    app.mainMenu = menuBar?.keyboardMenu()
+
     controller.activate(id: Preferences.packID)
 
     print("Lodger — \(controller.packs.count) character(s) installed")

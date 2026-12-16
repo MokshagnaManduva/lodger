@@ -5,7 +5,7 @@
   "identity": {
     "id": "com.mokshagna.klien",
     "name": "Klien",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "author": "Mokshagna",
     "license": "CC-BY-NC-4.0",
     "description": "Klien: a golden sun-emblem toss, compact walking, hat tips, reactions, sitting and sleep/wake animations.",
@@ -1586,6 +1586,10 @@
         {
           "on": "pointer.grab",
           "state": "held"
+        },
+        {
+          "on": "pointer.click",
+          "state": "tipping_hat"
         }
       ]
     },
@@ -1602,7 +1606,12 @@
           "weight": 40
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "watching": {
       "clip": "watch",
@@ -1670,7 +1679,12 @@
           "weight": 100
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "tipping_hat": {
       "clip": "tip_hat",
@@ -1681,7 +1695,12 @@
           "weight": 100
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "held": {
       "clip": "grabbed",
@@ -1724,7 +1743,12 @@
           "weight": 100
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "sitting": {
       "clip": "sit",
@@ -1786,7 +1810,12 @@
           "weight": 100
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "asleep": {
       "clip": "sleep",
@@ -1821,7 +1850,12 @@
           "weight": 100
         }
       ],
-      "interrupts": []
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
+      ]
     },
     "sitting_down": {
       "clip": "sit_down",
@@ -1830,6 +1864,12 @@
         {
           "state": "sitting",
           "weight": 100
+        }
+      ],
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
         }
       ]
     },
@@ -1841,6 +1881,12 @@
           "state": "sleeping",
           "weight": 100
         }
+      ],
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
+        }
       ]
     },
     "standing_up": {
@@ -1850,6 +1896,12 @@
         {
           "state": "idle",
           "weight": 100
+        }
+      ],
+      "interrupts": [
+        {
+          "on": "pointer.grab",
+          "state": "held"
         }
       ]
     },

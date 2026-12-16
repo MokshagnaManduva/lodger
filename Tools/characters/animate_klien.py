@@ -273,7 +273,7 @@ def manifest(clips,index):
     m=copy.deepcopy(blueprint)
     # Owner preference: half the former 2x display size, retaining native pixels.
     m['stage']['defaultScale']=1
-    m['identity']['version']='0.5.0'
+    m['identity']['version']='0.5.1'
     m['identity']['description']='Klien: a golden sun-emblem toss, compact walking, hat tips, reactions, sitting and sleep/wake animations.'
     m['requires']=[]; m.pop('sounds',None)
     m['textures']={'body':{'strip':'art/body.png','preload':True},'cane':{'strip':'art/cane.png'}}
@@ -328,6 +328,14 @@ def manifest(clips,index):
     states['toss_emblem']={'clip':'toss_emblem','motion':'none','surface':'floor',
         'duration':'clip','next':[{'state':'idle','weight':100}],
         'interrupts':copy.deepcopy(states['idle']['interrupts'])}
+    # He can be picked up whatever he is doing. Every click starts a hat tip, so
+    # without this a click followed by a drag did nothing for a second and a half.
+    for name,st in states.items():
+        edges=st.setdefault('interrupts',[])
+        if name!='held' and not any(e['on']=='pointer.grab' for e in edges):
+            edges.insert(0,{'on':'pointer.grab','state':'held'})
+    # A click answers him mid-stroll too, as it does when he stands.
+    states['walking']['interrupts'].append({'on':'pointer.click','state':'tipping_hat'})
     controls(m)
     appearance(m)
     return m

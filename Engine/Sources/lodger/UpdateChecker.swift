@@ -45,6 +45,7 @@ final class UpdateChecker {
                     alert.informativeText = "Open the release download in your browser?"
                     alert.addButton(withTitle: "Download")
                     alert.addButton(withTitle: "Cancel")
+                    NSApp.activate(ignoringOtherApps: true)
                     if alert.runModal() == .alertFirstButtonReturn {
                         NSWorkspace.shared.open(release.url)
                     }
@@ -59,6 +60,9 @@ final class UpdateChecker {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
+        // A menu-bar app is not active when its menu is used; without this the
+        // alert opens behind whatever the user is working in.
+        NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }
 }

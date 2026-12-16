@@ -19,6 +19,8 @@ final class AppController {
     let store: PackStore
     let installationDirectory: URL
     var onChange: (() -> Void)?
+    /// The menu to show when the character itself is right-clicked.
+    var contextMenu: NSMenu?
     private let trash: (URL) throws -> Void
     /// The character to show when nothing has been chosen yet. Supplied by the
     /// bundle's Info.plist, so the build decides it and no pack ID lives in source.
@@ -68,7 +70,7 @@ final class AppController {
         onChange?()
     }
 
-    private static func describe(_ error: Error) -> String {
+    static func describe(_ error: Error) -> String {
         if let f = error as? PackStore.Failure { return f.description }
         guard let e = error as? DecodingError else { return error.localizedDescription }
         switch e {
@@ -114,6 +116,10 @@ final class AppController {
         p.audio.enabled = Preferences.audioEnabled && chosen.pack.requires.contains("audio")
         p.audio.volume = Preferences.volume
         applyHostOptions(to: p)
+        p.onSecondaryClick = { [weak self, weak p] event in
+            guard let menu = self?.contextMenu, let view = p?.panel.contentView else { return }
+            NSMenu.popUpContextMenu(menu, with: event, for: view)
+        }
         if let previousFeet { p.place(at: previousFeet) }
         p.start()
         p.panel.orderFrontRegardless()
@@ -122,6 +128,10 @@ final class AppController {
     }
 
     var activeID: String? { selectedID }
+    var activePack: Pack? { packs.first { $0.pack.identity.id == selectedID }?.pack }
+    /// Whether the chosen character has anything to play. Sound controls that can
+    /// do nothing are not offered.
+    var activeHasSound: Bool { activePack.map { $0.requires.contains("audio") && !$0.sounds.isEmpty } ?? false }
 
     // MARK: app-level options
 
@@ -290,7 +300,9 @@ final class AppController {
     /// Validate into a staging directory before replacing an installed pack.
     /// A failed copy or decode leaves the existing installation untouched.
     @discardableResult
-    func installPacks(from sources: [URL]) -> [String] {
+    func installPacks(from sources: [URL]) -> [String] { install(from: sources).messages }
+
+    func install(from sources: [URL]) -> (installed: [String], messages: [String]) {
         var errors: [String] = []
         let selectedID = activeID
         let installer = PackInstaller(directory: installationDirectory)
@@ -309,6 +321,6 @@ final class AppController {
         }
         reload()
         if selectedID == nil || installedIDs.contains(selectedID ?? "") { activate(id: selectedID) }
-        return errors
+        return (packs.map(\.pack.identity.id).filter(installedIDs.contains), errors)
     }
 }

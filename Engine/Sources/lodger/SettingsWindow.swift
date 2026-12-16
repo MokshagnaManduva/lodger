@@ -14,14 +14,14 @@ final class SettingsWindowController: NSWindowController {
     // Character
     private let characters = NSPopUpButton()
     private let scales = NSPopUpButton()
-    private let preview = NSImageView()
+    private let preview = PixelView()
     private let details = NSTextField(wrappingLabelWithString: "")
     private let remove = NSButton(title: "Remove Character…", target: nil, action: nil)
     private let reset = NSButton(title: "Reset Character Settings", target: nil, action: nil)
 
     // Appearance
     private let appearanceTitle = NSTextField(labelWithString: "")
-    private let lookPreview = NSImageView()
+    private let lookPreview = PixelView()
     private let looks = NSStackView()
     private let resetAppearance = NSButton(title: "Reset Appearance", target: nil, action: nil)
 
@@ -40,6 +40,8 @@ final class SettingsWindowController: NSWindowController {
     private let login = NSButton(checkboxWithTitle: "Launch at login", target: nil, action: nil)
     private let loginNote = NSTextField(wrappingLabelWithString: "")
     private let sound = NSButton(checkboxWithTitle: "Sound", target: nil, action: nil)
+    private let soundNote = NSTextField(wrappingLabelWithString: "")
+    private var placed = false
     private let volume = NSSlider(value: 0.4, minValue: 0, maxValue: 1, target: nil, action: nil)
 
     init(app: AppController) {
@@ -138,7 +140,6 @@ final class SettingsWindowController: NSWindowController {
         let add = NSButton(title: "Add Character…", target: self, action: #selector(addCharacter))
         let reveal = NSButton(title: "Reveal Characters Folder", target: self, action: #selector(revealFolder))
         let actions = NSStackView(views: [add, remove, reveal]); actions.spacing = 8
-        preview.imageScaling = .scaleProportionallyUpOrDown
         preview.setAccessibilityLabel("Character preview")
         preview.widthAnchor.constraint(equalToConstant: 128).isActive = true
         preview.heightAnchor.constraint(equalToConstant: 128).isActive = true
@@ -150,28 +151,24 @@ final class SettingsWindowController: NSWindowController {
         scales.widthAnchor.constraint(equalToConstant: 100).isActive = true
         return NSStackView(views: [
             heading("Character"), characters, info, size, actions, reset,
-            caption("Imports are validated before they replace anything. Removed characters go to Trash. Reset restores this character’s size and behaviour defaults.")
+            caption("A character is a folder of data. Lodger checks it before adding it, and removed characters go to the Trash. Reset restores this character’s size, look and behaviour.")
         ])
     }
 
     private func appearanceTab() -> NSStackView {
         appearanceTitle.font = .systemFont(ofSize: 13, weight: .semibold)
-        lookPreview.imageScaling = .scaleProportionallyUpOrDown
         lookPreview.setAccessibilityLabel("Appearance preview")
         lookPreview.identifier = NSUserInterfaceItemIdentifier("lookPreview")
-        // An integer multiple of a typical cell, so pixel art stays crisp.
-        lookPreview.widthAnchor.constraint(equalToConstant: 192).isActive = true
-        lookPreview.heightAnchor.constraint(equalToConstant: 192).isActive = true
-        lookPreview.wantsLayer = true
-        lookPreview.layer?.magnificationFilter = .nearest
+        lookPreview.widthAnchor.constraint(equalToConstant: 256).isActive = true
+        lookPreview.heightAnchor.constraint(equalToConstant: 256).isActive = true
         looks.orientation = .vertical; looks.alignment = .leading; looks.spacing = 10
         wire(resetAppearance, #selector(resetAppearancePressed), id: "resetAppearance")
         let side = NSStackView(views: [looks, resetAppearance])
         side.orientation = .vertical; side.alignment = .leading; side.spacing = 14
-        let row = NSStackView(views: [lookPreview, side]); row.spacing = 24; row.alignment = .top
+        let row = NSStackView(views: [lookPreview, side]); row.spacing = 16; row.alignment = .top
         return NSStackView(views: [
             appearanceTitle,
-            caption("Looks are recolourings the character itself offers. Choosing one redraws the character where it stands."),
+            caption("The colours this character offers. A change shows on the character straight away."),
             row
         ])
     }
@@ -182,7 +179,7 @@ final class SettingsWindowController: NSWindowController {
         wire(resetBehaviour, #selector(resetBehaviourPressed), id: "resetBehaviour")
         return NSStackView(views: [
             behaviourTitle,
-            caption("These controls come from the character itself. Changes apply straight away and are saved for this character only."),
+            caption("What this character lets you adjust. Changes apply straight away, to this character only."),
             controls, resetBehaviour
         ])
     }
@@ -203,8 +200,10 @@ final class SettingsWindowController: NSWindowController {
         opacityReadout.textColor = .secondaryLabelColor
         opacityReadout.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         opacityReadout.identifier = NSUserInterfaceItemIdentifier("general.opacity.readout")
-        loginNote.textColor = .secondaryLabelColor; loginNote.font = .systemFont(ofSize: 11)
-        loginNote.preferredMaxLayoutWidth = 500
+        for note in [loginNote, soundNote] {
+            note.textColor = .secondaryLabelColor; note.font = .systemFont(ofSize: 11)
+            note.preferredMaxLayoutWidth = 500
+        }
         func row(_ title: String, _ views: NSView...) -> NSStackView {
             let label = NSTextField(labelWithString: title)
             label.widthAnchor.constraint(equalToConstant: 70).isActive = true
@@ -216,14 +215,14 @@ final class SettingsWindowController: NSWindowController {
         let about = NSStackView(views: [NSTextField(labelWithString: "Lodger \(version)"), check]); about.spacing = 12
         return NSStackView(views: [
             heading("On screen"),
-            shown, caption("When hidden, nothing of the character runs. Its place is remembered."),
+            shown, caption("Nothing of a hidden character runs. It comes back where it was."),
             row("Opacity", opacity, opacityReadout),
-            stay, caption("The character never sets off walking by itself. You can still drag it, and it still walks when you ask it to."),
+            stay, caption("It will not set off walking by itself. You can still drag it."),
             heading("Power and startup"),
             calm, caption("On battery power the character changes activity half as often."),
             login, loginNote,
             heading("Sound"),
-            sound, row("Volume", volume),
+            sound, soundNote, row("Volume", volume),
             heading("About"), about
         ])
     }
@@ -233,7 +232,13 @@ final class SettingsWindowController: NSWindowController {
     func show() {
         app.reload(); refresh()
         NSApp.activate(ignoringOtherApps: true)
-        window?.center(); showWindow(nil)
+        // Where the user last left it; centred only the first time ever.
+        if !placed, let window {
+            placed = true
+            if !window.setFrameUsingName("LodgerSettings") { window.center() }
+            window.setFrameAutosaveName("LodgerSettings")
+        }
+        showWindow(nil)
     }
 
     func refresh() {
@@ -265,9 +270,13 @@ final class SettingsWindowController: NSWindowController {
         loginNote.stringValue = app.loginItem.isAvailable
             ? "You can also change this in System Settings › General › Login Items."
             : "Available when Lodger runs as an app rather than from the command line."
+        let audible = app.activeHasSound
         sound.state = Preferences.audioEnabled ? .on : .off
+        sound.isEnabled = audible
+        soundNote.stringValue = audible ? "Off until you turn it on."
+            : "\(app.activePack?.identity.name ?? "This character") has no sounds."
         volume.doubleValue = Preferences.volume
-        volume.isEnabled = Preferences.audioEnabled
+        volume.isEnabled = audible && Preferences.audioEnabled
     }
 
     private var selectedID: String? { characters.selectedItem?.representedObject as? String }
@@ -300,7 +309,7 @@ final class SettingsWindowController: NSWindowController {
             "\(pack.identity.name) \(pack.identity.version)",
             pack.identity.description ?? "",
             "By \(pack.identity.author) · \(pack.identity.license)",
-            app.removablePack(for: id) != nil ? "Installed by you" : "Included with Lodger or a development folder"
+            app.removablePack(for: id) != nil ? "Added by you" : "Included with Lodger"
         ].filter { !$0.isEmpty }.joined(separator: "\n")
         let picture = app.previewImage(for: id)
         preview.image = picture; lookPreview.image = picture
@@ -374,7 +383,7 @@ final class SettingsWindowController: NSWindowController {
         }
         for choice in pack.appearance {
             let label = NSTextField(labelWithString: choice.label)
-            label.widthAnchor.constraint(equalToConstant: 100).isActive = true
+            label.widthAnchor.constraint(equalToConstant: 84).isActive = true
             let menu = NSPopUpButton()
             for option in choice.options {
                 let item = NSMenuItem(title: option.label, action: nil, keyEquivalent: "")
@@ -385,7 +394,7 @@ final class SettingsWindowController: NSWindowController {
             menu.target = self; menu.action = #selector(lookChanged(_:))
             menu.identifier = NSUserInterfaceItemIdentifier("look." + choice.id)
             menu.setAccessibilityLabel(choice.label)
-            menu.widthAnchor.constraint(equalToConstant: 170).isActive = true
+            menu.widthAnchor.constraint(equalToConstant: 150).isActive = true
             let row = NSStackView(views: [label, menu]); row.spacing = 10
             looks.addArrangedSubview(row)
         }
@@ -412,7 +421,7 @@ final class SettingsWindowController: NSWindowController {
         alert.informativeText = "You can restore it from Trash. A bundled character with the same ID will become available again."
         alert.addButton(withTitle: "Move to Trash"); alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        do { try app.remove(id: id) } catch { app.showError(String(describing: error)) }
+        do { try app.remove(id: id) } catch { app.showError(AppController.describe(error)) }
     }
 
     // MARK: actions — behaviour
@@ -475,16 +484,27 @@ extension AppController {
         panel.prompt = "Install"; panel.message = "Choose one or more character pack folders."
         let finish: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard response == .OK, let self else { return }
-            let messages = self.installPacks(from: panel.urls)
-            if !messages.isEmpty { self.showError(messages.joined(separator: "\n")) }
+            let result = self.install(from: panel.urls)
+            if !result.messages.isEmpty { self.showError(result.messages.joined(separator: "\n")) }
+            // Nothing on screen changes when a second character is added, so say it
+            // worked and offer the obvious next step.
+            guard let id = result.installed.first(where: { $0 != self.activeID }),
+                  let name = self.packs.first(where: { $0.pack.identity.id == id })?.pack.identity.name else { return }
+            let alert = NSAlert(); alert.messageText = "\(name) was added"
+            alert.informativeText = "You can change character at any time from the menu bar."
+            alert.addButton(withTitle: "Switch to \(name)"); alert.addButton(withTitle: "Not Now")
+            if alert.runModal() == .alertFirstButtonReturn { self.activate(id: id) }
         }
+        NSApp.activate(ignoringOtherApps: true)
         if let parent { panel.beginSheetModal(for: parent, completionHandler: finish) }
         else { finish(panel.runModal()) }
     }
 
     func showError(_ message: String) {
         let alert = NSAlert(); alert.messageText = "Lodger"
-        alert.informativeText = message; alert.alertStyle = .warning; alert.runModal()
+        alert.informativeText = message; alert.alertStyle = .warning
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 }
 
@@ -503,6 +523,26 @@ enum ControlFormat {
         default:
             return String(format: "%.2f", value)
         }
+    }
+}
+
+/// A picture drawn at a whole multiple of its own pixels and never smoothed.
+private final class PixelView: NSView {
+    var image: NSImage? { didSet { needsDisplay = true } }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .image }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let image, let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let context = NSGraphicsContext.current?.cgContext else { return }
+        let width = CGFloat(cg.width), height = CGFloat(cg.height)
+        let fit = min(bounds.width / width, bounds.height / height)
+        let scale = fit >= 1 ? fit.rounded(.down) : fit
+        context.interpolationQuality = .none
+        context.draw(cg, in: CGRect(x: ((bounds.width - width * scale) / 2).rounded(),
+                                    y: ((bounds.height - height * scale) / 2).rounded(),
+                                    width: width * scale, height: height * scale))
     }
 }
 
