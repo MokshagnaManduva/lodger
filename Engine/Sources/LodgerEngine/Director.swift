@@ -146,7 +146,8 @@ public final class Director {
             if let threshold = it.on.threshold(tuning), let v = value {
                 // Parameterised events are thresholds: near(60) fires at <= 60,
                 // idle(300) and fast(1400) fire at >=.
-                let satisfied = name.hasSuffix(".near") ? v <= threshold : v >= threshold
+                let satisfied = it.on.matchesExactly ? v == threshold
+                    : name.hasSuffix(".near") ? v <= threshold : v >= threshold
                 if !satisfied { continue }
             }
             if let g = it.when, !g.evaluate(context, random: { self.rng.nextUnit() }) { continue }

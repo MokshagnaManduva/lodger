@@ -138,6 +138,14 @@ public final class PointerMonitor: NSObject {
         sample(notify: event.type == .mouseMoved || event.type == .leftMouseDragged)
     }
 
+    /// Forget a press whose release will not be delivered, so the panel goes back to
+    /// being click-through everywhere but the silhouette.
+    public func releasePress() {
+        guard capturedPress else { return }
+        capturedPress = false
+        sample(notify: false)
+    }
+
     private func cancelAnimationUpdates() {
         generation += 1
         animationScheduler.cancel()

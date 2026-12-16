@@ -164,7 +164,15 @@ public final class Body {
             guard p.bind.mode == "float" else { return nil }
             return p.bind.maxOffset + max(abs(p.bind.rest.x), abs(p.bind.rest.y))
         }.max() ?? 0
-        return Int(drift.rounded(.up))
+        return Int((drift + abs(groundShift(for: pack))).rounded(.up))
+    }
+
+    /// How far, in cell pixels, the art moves so that `ground.x` sits on the rig's
+    /// centre line. The centre line is the pet's position and the axis it mirrors
+    /// about, so without this a character whose feet are not in the middle of its
+    /// cell jumps sideways every time it turns round.
+    private static func groundShift(for pack: Pack) -> Double {
+        Double(pack.stage.cell.w) / 2 - Double(pack.stage.ground.x)
     }
 
     public init(pack: Pack, host: CALayer, scale: Int? = nil,
@@ -218,7 +226,10 @@ public final class Body {
         let shouldFlip = clip.mirrorable && side != drawn
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        rig.transform = shouldFlip ? CATransform3DMakeScale(-1, 1, 1) : CATransform3DIdentity
+        let shift = CGFloat(Body.groundShift(for: pack)) * scale
+        rig.transform = shouldFlip
+            ? CATransform3DConcat(CATransform3DMakeScale(-1, 1, 1), CATransform3DMakeTranslation(-shift, 0, 0))
+            : CATransform3DMakeTranslation(shift, 0, 0)
         for p in parts {
             guard !p.decl.mirrorWithBody else {
                 p.layer.transform = CATransform3DIdentity

@@ -24,6 +24,13 @@ public final class Pet {
     private var motion: Motion
     private var screen: NSScreen?
     private var dragOffset: CGSize = .zero
+    /// The user is dragging, whether or not the current state has accepted it.
+    private var dragging = false
+    /// Counts state entries, so nested transitions and one-per-state work can tell
+    /// which entry they belong to.
+    private var entry = 0
+    private var grabOfferedAt = -1
+    private var ageMark: CFTimeInterval = 0
     private var cachedWorld: Motion.World?
     private var walk: Walk?
     private var walkRemaining: Double = 0
@@ -144,7 +151,16 @@ public final class Pet {
         clickView.onDragBegin = { [weak self] p in self?.beginDrag(at: p) }
         clickView.onDrag = { [weak self] p in self?.continueDrag(to: p) }
         clickView.onDragEnd = { [weak self] in self?.endDrag() }
+        clickView.onSecondaryClick = { [weak self] event in
+            self?.onSecondaryClick?(event)
+            // A menu tracks the mouse itself, so the release never comes back here.
+            self?.pointer.releasePress()
+        }
     }
+
+    /// A right-click or Control-click on the character. The engine attaches no
+    /// meaning to it; the host usually shows its menu.
+    public var onSecondaryClick: ((NSEvent) -> Void)?
 
     private func installClickView() -> ClickForwardingView {
         let v = ClickForwardingView(frame: panel.contentView?.bounds ?? .zero)
@@ -156,12 +172,30 @@ public final class Pet {
 
     // MARK: world
 
-    /// Half the *character's* width, not the window's.
+    /// Half the *character's* width, not the window's: from its feet to the furthest
+    /// opaque pixel either way, since it can face either way.
     ///
     /// The window is deliberately wider than the character during a walk so the rig
     /// can slide inside it. Using the window here would shrink the walkable world
-    /// every time a stretch started, progressively trapping the pet.
-    private var halfWidth: CGFloat { rigHalfWidth }
+    /// every time a stretch started, progressively trapping the pet. Using the cell
+    /// would stop the pet short of the screen edge by its transparent border, and
+    /// shove it sideways when it is dropped there.
+    private lazy var halfWidth: CGFloat = {
+        loadMasks()
+        let ground = Double(loaded.pack.stage.ground.x)
+        let reach = masks.values.compactMap(\.opaqueColumns).map {
+            max(ground - Double($0.lowerBound), Double($0.upperBound) + 1 - ground)
+        }.max()
+        return CGFloat(reach ?? Double(loaded.pack.stage.cell.w) / 2) * CGFloat(displayScale)
+    }()
+
+    private func loadMasks() {
+        guard masks.isEmpty else { return }
+        for name in loaded.pack.hitMasks.keys {
+            masks[name] = try? PackStore(searchPaths: []).hitMask(
+                for: loaded, texture: name) ?? nil
+        }
+    }
 
     /// The walkable surface for the display the pet is currently on.
     ///
@@ -181,13 +215,30 @@ public final class Pet {
 
     public func invalidateWorld() { cachedWorld = nil }
 
-    /// Put the pet on the floor of the display under `point`.
+    /// Stand the pet on the floor of the display under `point`.
     public func place(at point: CGPoint) {
+        endWalk()
         screen = Stage.screen(containing: point)
         cachedWorld = nil
-        motion.feet = point
+        motion.feet = CGPoint(x: point.x, y: CGFloat(world.floor))
         motion.rescue(into: world)
         syncWindow()
+    }
+
+    /// A display was added, removed or rearranged, or the Dock moved. Whatever the
+    /// pack does about it, the pet must stay on a visible floor.
+    private func displaysChanged() {
+        switch motion.kind {
+        case .drag, .fall:
+            // The hand or gravity still owns the position; only the world is new.
+            screen = Stage.screen(containing: motion.feet)
+            cachedWorld = nil
+        case .none, .walk:
+            guard let stretch = walk else { place(at: feet); return }
+            let left = walkRemaining - Self.now().timeIntervalSince(stretch.startedAt)
+            place(at: feet)
+            if left > 0.02 { walkRemaining = left; startWalkStretch() } else { moveOn() }
+        }
     }
 
     private func syncWindow() {
@@ -206,10 +257,7 @@ public final class Pet {
         if screen == nil, let main = NSScreen.main {
             place(at: CGPoint(x: main.visibleFrame.midX, y: main.visibleFrame.minY))
         }
-        for name in loaded.pack.hitMasks.keys {
-            masks[name] = try? PackStore(searchPaths: []).hitMask(
-                for: loaded, texture: name) ?? nil
-        }
+        loadMasks()
 
         // Observers only for what the pack asks for.
         audio.load(pack: loaded.pack, root: loaded.root)
@@ -248,7 +296,7 @@ public final class Pet {
         var w: SystemEvents.Wants = []
         if wants["system.wake"] != nil || wants["system.willSleep"] != nil { w.insert(.sleepWake) }
         if wants["power.lowPowerMode"] != nil || wants["power.onBattery"] != nil { w.insert(.power) }
-        if wants["display.changed"] != nil { w.insert(.displays) }
+        w.insert(.displays)
         if wants["space.changed"] != nil { w.insert(.space) }
         // Occlusion always earns its place: it lets the engine stop animating behind
         // another window whether or not the pack asked to hear about it.
@@ -257,10 +305,12 @@ public final class Pet {
         systemEvents.onEvent = { [weak self] name, value in
             guard let self else { return }
             if name == "power.onBattery" { self.applyPace(onBattery: value == 1) }
+            if name == "display.changed" { self.displaysChanged() }
             self.send(name, value: value)
         }
         systemEvents.onOcclusionChanged = { [weak self] hidden in
             self?.body?.setPaused(hidden)
+            if !hidden { self?.installSlide() }
             self?.pointer.sample(notify: false)
         }
         systemEvents.install(w, window: panel)
@@ -273,6 +323,7 @@ public final class Pet {
 
     public func stop() {
         started = false
+        dragging = false
         audio.stopAll()
         scheduler.cancel()
         userIdle.cancel()
@@ -297,8 +348,6 @@ public final class Pet {
     }
 
     private func startLink() {
-        guard link == nil, let view = panel.contentView else { return }
-        let l = view.displayLink(target: self, selector: #selector(tick))
         let hz: Double
         if case .fall = motion.kind {
             // Falling is physics, not sprite art: gravity integrates every tick
@@ -319,9 +368,13 @@ public final class Pet {
             // other clip-driven, per-tick motion and keeps its original pacing.
             hz = max(8.0, min(30.0, clipFrameRate))
         }
-        l.preferredFrameRateRange = CAFrameRateRange(minimum: Float(max(8, hz - 4)),
-                                                     maximum: Float(hz),
-                                                     preferred: Float(hz))
+        let range = CAFrameRateRange(minimum: Float(max(8, hz - 4)), maximum: Float(hz), preferred: Float(hz))
+        // A link already running for a settling spring may be slower than a fall
+        // needs, so the rate follows the current motion.
+        if let link { link.preferredFrameRateRange = range; return }
+        guard let view = panel.contentView else { return }
+        let l = view.displayLink(target: self, selector: #selector(tick))
+        l.preferredFrameRateRange = range
         lastLinkTime = 0
         l.add(to: .main, forMode: .common)
         link = l
@@ -368,7 +421,7 @@ public final class Pet {
     private func deliver(_ e: Motion.Event) {
         switch e {
         case .landed:
-            send("physics.landed")
+            if !send("physics.landed") { moveOn() }
         case .edgeReached(let side):
             // Walking off one display continues onto the next rather than stopping
             // at an invisible wall.
@@ -379,10 +432,19 @@ public final class Pet {
                 motion.feet.x = side == .left ? w.right : w.left
                 motion.feet.y = w.floor
                 syncWindow()
-            } else {
-                send("edge.reached", value: side == .left ? 0 : 1)
+            } else if !send("edge.reached", value: side == .left ? 0 : 1) {
+                moveOn()
             }
         }
+    }
+
+    /// The current motion is over and the pack listened for no event that said so.
+    /// Stop it and take the state's ordinary successor: a pack that forgets one
+    /// interrupt must not leave its character frozen mid-stride or a display link
+    /// running for ever.
+    private func moveOn() {
+        motion.begin(.none, in: world)
+        if let next = director.timeout(context()) { apply(next) } else { syncDisplayLink() }
     }
 
     /// Call when the window moves so followers trail instead of teleporting.
@@ -407,8 +469,11 @@ public final class Pet {
     /// evaluated when something asks.
     public var feet: CGPoint {
         guard let w = walk else { return motion.feet }
-        return CGPoint(x: w.x(at: Date()), y: motion.feet.y)
+        return CGPoint(x: w.x(at: Self.now()), y: motion.feet.y)
     }
+    /// The walk's clock. Core Animation's own, so it stops while the machine sleeps
+    /// and is not moved by a clock change, exactly like the slide it describes.
+    private static func now() -> Date { Date(timeIntervalSinceReferenceDate: CACurrentMediaTime()) }
     public var motionKind: Motion.Kind { motion.kind }
 
     /// Distance from the panel's bottom edge up to the character's soles, so the
@@ -430,6 +495,9 @@ public final class Pet {
     private func apply(_ plan: Director.Plan) {
         guard let clip = loaded.pack.clips[plan.clip] else { return }
 
+        entry += 1
+        let thisEntry = entry
+        ageMark = CACurrentMediaTime()
         currentClip = clip
 
         if body == nil, let host = panel.contentView?.layer {
@@ -448,6 +516,9 @@ public final class Pet {
             // Resolved up front and handed to the render server: no display link,
             // no per-frame window moves. See Walk.swift.
             beginWalk(speed: speed, directionSpec: dir, plannedSeconds: planned)
+            // A walk with nowhere to go has already moved on to another state, which
+            // finished its own set-up.
+            guard entry == thisEntry else { return }
         } else {
             begin(plan.motion)
             let clipDriven = loaded.pack.states[plan.state]?.duration?.clipDriven ?? false
@@ -475,25 +546,33 @@ public final class Pet {
         // must use its current presentation position, including while paused.
         let rig = body?.rig
         let rigMinX = (rig?.presentation()?.position.x ?? rig?.position.x ?? rigHalfWidth) - rigHalfWidth
-        return CGPoint(x: panel.frame.minX + rigMinX + margin,
+        return CGPoint(x: panel.frame.minX + rigMinX + margin + (rig?.transform.m41 ?? 0),
                        y: panel.frame.minY + margin
                         + CGFloat(loaded.pack.stage.cell.h) * scale)
     }
 
     private func beginWalk(speed: Double, directionSpec: String, plannedSeconds: Double) {
-        walkSpeed = speed
+        walkSpeed = speed * Double(displayScale)
         walkRemaining = plannedSeconds
-        switch directionSpec {
-        case "left": walkDirection = .left
-        case "right": walkDirection = .right
-        case "toPointer": walkDirection = lastPointerSide ?? motion.facing
-        case "away": walkDirection = (lastPointerSide ?? .left) == .left ? .right : .left
-        default: walkDirection = Bool.random() ? .left : .right
-        }
+        walkDirection = direction(directionSpec)
         motion.facing = walkDirection
         if let clip = currentClip { body?.setFacing(walkDirection, clip: clip) }
         motion.begin(.none, in: world)      // deliberately no display link
         startWalkStretch()
+    }
+
+    private func direction(_ spec: String) -> Guard.Side {
+        switch spec {
+        case "left": return .left
+        case "right": return .right
+        case "toPointer": return lastPointerSide ?? motion.facing
+        case "away": return (lastPointerSide ?? .left) == .left ? .right : .left
+        default:
+            // Free to choose, so never choose the wall it is already against.
+            if motion.feet.x <= CGFloat(world.left) + 1 { return .right }
+            if motion.feet.x >= CGFloat(world.right) - 1 { return .left }
+            return Bool.random() ? .left : .right
+        }
     }
 
     private func startWalkStretch() {
@@ -501,21 +580,38 @@ public final class Pet {
         let width = (screen ?? NSScreen.main)?.frame.width ?? 1440
         guard let stretch = Walk.resolve(from: motion.feet.x, direction: walkDirection,
                                          speed: walkSpeed, remainingSeconds: walkRemaining,
-                                         world: w, displayWidth: Double(width)) else {
+                                         world: w, displayWidth: Double(width), now: Self.now()) else {
             // Pinned against the edge it is facing: report and let the pack decide.
             walk = nil
-            send("edge.reached", value: walkDirection == .left ? 0 : 1)
+            if !send("edge.reached", value: walkDirection == .left ? 0 : 1) { moveOn() }
             return
         }
         walk = stretch
+        motion.feet.y = CGFloat(w.floor)
 
         // One resize, then the window stays put for the whole stretch.
         panel.layout(feetMinX: CGFloat(stretch.minX), feetMaxX: CGFloat(stretch.maxX),
                      floorY: CGFloat(w.floor), halfWidth: rigHalfWidth,
                      height: rigHeight, groundOffsetFromBottom: groundOffsetFromBottom)
 
-        guard let rig = body?.rig else { return }
-        let from = CGFloat(stretch.startX - stretch.minX) + rigHalfWidth
+        installSlide()
+
+        // The walk owns the single scheduled wake for its own duration, and hands
+        // control back to the Director when the last stretch finishes.
+        scheduler.apply(.after(stretch.seconds)) { [weak self] in
+            self?.walkStretchFinished()
+        }
+        if pointer.installed { pointer.sample(notify: false) }
+    }
+
+    /// Commit the slide for whatever is left of the current stretch.
+    ///
+    /// Also called when the pet is uncovered: hiding it froze the art, but not the
+    /// walk, so carrying on from the frozen frame would end in a jump.
+    private func installSlide() {
+        guard let stretch = walk, let rig = body?.rig else { return }
+        let now = Self.now()
+        let from = CGFloat(stretch.x(at: now) - stretch.minX) + rigHalfWidth
         let to = CGFloat(stretch.endX - stretch.minX) + rigHalfWidth
         let y = rigHeight / 2
         rig.removeAnimation(forKey: "walk")
@@ -527,43 +623,38 @@ public final class Pet {
         let slide = CABasicAnimation(keyPath: "position")
         slide.fromValue = NSValue(point: CGPoint(x: from, y: y))
         slide.toValue = NSValue(point: CGPoint(x: to, y: y))
-        slide.duration = stretch.seconds
+        slide.duration = max(0.001, stretch.seconds - now.timeIntervalSince(stretch.startedAt))
         slide.timingFunction = CAMediaTimingFunction(name: .linear)
         slide.isRemovedOnCompletion = false
         slide.fillMode = .forwards
         rig.add(slide, forKey: "walk")
-
-        // The walk owns the single scheduled wake for its own duration, and hands
-        // control back to the Director when the last stretch finishes.
-        scheduler.apply(.after(stretch.seconds)) { [weak self] in
-            self?.walkStretchFinished()
-        }
-        if pointer.installed { pointer.sample(notify: false) }
     }
 
     private func walkStretchFinished() {
         defer { if pointer.installed { pointer.sample(notify: false) } }
         guard let stretch = walk else { return }
-        motion.feet.x = stretch.endX
-        walkRemaining = stretch.remainingAfter(walkRemaining)
+        let remaining = stretch.remainingAfter(walkRemaining)
 
-        if stretch.hitEdge {
-            walk = nil
-            send("edge.reached", value: stretch.direction == .left ? 0 : 1)
-        } else if walkRemaining > 0.02 {
+        if !stretch.hitEdge, remaining > 0.02 {
+            motion.feet.x = stretch.endX
+            walkRemaining = remaining
             startWalkStretch()              // chain the next stretch
-        } else {
-            walk = nil
-            if let next = director.timeout(context()) { apply(next) }
+            return
         }
+        // Through endWalk, like an interruption: it also returns the window to its
+        // own size. Skipping that left every later drag and fall drawing the
+        // character half a walk away from where the engine thought it was.
+        endWalk(at: stretch.endX)
+        if stretch.hitEdge, send("edge.reached", value: stretch.direction == .left ? 0 : 1) { return }
+        moveOn()
     }
 
     /// Freeze an in-flight walk: adopt the interpolated position and put the window
     /// back to its normal size. Called on every transition, so an interrupted walk
     /// leaves the pet where it visibly was, not at the stretch's end.
-    private func endWalk() {
+    private func endWalk(at x: Double? = nil) {
         guard let stretch = walk else { return }
-        motion.feet.x = stretch.x(at: Date())
+        motion.feet.x = x ?? stretch.x(at: Self.now())
         walk = nil
         walkRemaining = 0
         body?.rig.removeAnimation(forKey: "walk")
@@ -604,15 +695,7 @@ public final class Pet {
         case .fall(let g, let t):
             motion.begin(.fall(gravity: g, terminal: t), in: world)
         case .walk(let speed, let dir):
-            let side: Guard.Side
-            switch dir {
-            case "left": side = .left
-            case "right": side = .right
-            case "toPointer": side = lastPointerSide ?? motion.facing
-            case "away": side = (lastPointerSide ?? .left) == .left ? .right : .left
-            default: side = Bool.random() ? .left : .right
-            }
-            motion.begin(.walk(speed: speed, direction: side), in: world)
+            motion.begin(.walk(speed: speed * Double(displayScale), direction: direction(dir)), in: world)
         }
     }
 
@@ -637,15 +720,17 @@ public final class Pet {
         else { pointerIdle.cancel() }
     }
 
-    private func send(_ event: String, value: Double? = nil) {
+    /// Returns whether the pack acted on it.
+    @discardableResult
+    private func send(_ event: String, value: Double? = nil) -> Bool {
         // pointer.near and pointer.fast arrive on every mouse-move event, and
         // building a guard context reads the calendar. Skip all of it unless the
         // state actually listens for this event.
         guard let st = loaded.pack.states[director.current],
-              st.interrupts.contains(where: { $0.on.name == event }) else { return }
-        if let plan = director.deliver(event: event, value: value, context()) {
-            apply(plan)
-        }
+              st.interrupts.contains(where: { $0.on.name == event }),
+              let plan = director.deliver(event: event, value: value, context()) else { return false }
+        apply(plan)
+        return true
     }
 
     /// Minutes since midnight, recomputed at most once a minute. `Calendar` is not
@@ -661,6 +746,11 @@ public final class Pet {
     }
 
     private func context() -> Guard.Context {
+        // The Director owns no clock. It is told how long has passed only when a
+        // guard is about to be evaluated.
+        let now = CACurrentMediaTime()
+        director.advanceTime(now - ageMark)
+        ageMark = now
         var c = Guard.Context()
         c.pointerDistance = lastDistance.isFinite ? lastDistance : nil
         c.pointerSide = lastPointerSide
@@ -673,12 +763,22 @@ public final class Pet {
     }
 
     private func beginDrag(at cursor: CGPoint) {
-        dragOffset = CGSize(width: motion.feet.x - cursor.x, height: motion.feet.y - cursor.y)
+        // `feet`, not `motion.feet`: mid-walk the latter is where the stretch began.
+        dragOffset = CGSize(width: feet.x - cursor.x, height: feet.y - cursor.y)
+        dragging = true
+        offerGrab()
+    }
+
+    private func offerGrab() {
+        grabOfferedAt = entry
         send("pointer.grab")
     }
 
     private func continueDrag(to cursor: CGPoint) {
-        guard case .drag = motion.kind else { return }
+        // Picked up during an action that does not listen for it: ask again once
+        // per state, so the drag takes hold as soon as the pack allows.
+        if motion.kind != .drag, dragging, grabOfferedAt != entry { offerGrab() }
+        guard motion.kind == .drag else { return }
         let target = CGPoint(x: cursor.x + dragOffset.width, y: cursor.y + dragOffset.height)
         let onScreen = Stage.screen(containing: target)
         if onScreen != screen { screen = onScreen; cachedWorld = nil }
@@ -689,8 +789,9 @@ public final class Pet {
     }
 
     private func endDrag() {
-        guard case .drag = motion.kind else { return }
-        send("pointer.release")
+        dragging = false
+        guard motion.kind == .drag else { return }
+        if !send("pointer.release") { moveOn() }
     }
 
     private var lastPointerSide: Guard.Side?
@@ -741,24 +842,42 @@ public final class ClickForwardingView: NSView {
     public var onDragBegin: ((CGPoint) -> Void)?
     public var onDrag: ((CGPoint) -> Void)?
     public var onDragEnd: (() -> Void)?
+    /// A right-click or Control-click on the silhouette, for a host menu.
+    public var onSecondaryClick: ((NSEvent) -> Void)?
+    /// Injected by tests; the live cursor otherwise.
+    public var cursorLocation: () -> CGPoint = { NSEvent.mouseLocation }
     private var dragging = false
     private var downPoint = CGPoint.zero
     private var clickCount = 0
 
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// How far a press may travel and still be a click. Hands shake; without this a
+    /// click that moved one point picked the character up and dropped it.
+    static let dragThreshold: CGFloat = 4
+    private var secondary = false
+
     public override func mouseDown(with event: NSEvent) {
         dragging = false
-        downPoint = NSEvent.mouseLocation
+        secondary = event.modifierFlags.contains(.control)
+        if secondary { onSecondaryClick?(event); return }
+        downPoint = cursorLocation()
         clickCount = event.clickCount
     }
     public override func mouseDragged(with event: NSEvent) {
-        let p = NSEvent.mouseLocation
-        if !dragging { dragging = true; onDragBegin?(downPoint) }
+        guard !secondary else { return }
+        let p = cursorLocation()
+        if !dragging {
+            guard hypot(p.x - downPoint.x, p.y - downPoint.y) >= Self.dragThreshold else { return }
+            dragging = true
+            onDragBegin?(downPoint)
+        }
         onDrag?(p)
     }
     public override func mouseUp(with event: NSEvent) {
+        if secondary { secondary = false; return }
         if dragging { dragging = false; onDragEnd?() }
         else { onClick?(clickCount) }
     }
+    public override func rightMouseDown(with event: NSEvent) { onSecondaryClick?(event) }
 }

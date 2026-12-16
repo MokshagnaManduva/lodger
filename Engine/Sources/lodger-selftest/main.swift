@@ -470,7 +470,9 @@ do {
     check(clicks == [1], "release fires exactly one click")
     view.mouseDown(with: event(.leftMouseDown, count: 2)); view.mouseUp(with: event(.leftMouseUp, count: 2))
     check(clicks == [1,2], "double-click count survives until release")
-    view.mouseDown(with: event(.leftMouseDown)); view.mouseDragged(with: event(.leftMouseDragged)); view.mouseUp(with: event(.leftMouseUp))
+    var hand = CGPoint.zero
+    view.cursorLocation = { hand }
+    view.mouseDown(with: event(.leftMouseDown)); hand.x = 20; view.mouseDragged(with: event(.leftMouseDragged)); view.mouseUp(with: event(.leftMouseUp))
     check(clicks == [1,2] && grabs == 1 && releases == 1, "drag does not also fire a click")
     let panel = PetPanel(cellSize: CGSize(width: 8, height: 4), scale: 2)
     check(panel.acceptsMouseMovedEvents, "local pointer monitor receives mouse-move exits")
@@ -979,6 +981,9 @@ if CommandLine.arguments.contains("--bench") {
 
 do { try runStationaryPointerChecks() }
 catch { check(false, "stationary pointer test setup", String(describing: error)) }
+
+do { try runLivePetChecks() }
+catch { check(false, "live pet test setup", String(describing: error)) }
 
 do { try runHostControlChecks() }
 catch { check(false, "host control test setup", String(describing: error)) }

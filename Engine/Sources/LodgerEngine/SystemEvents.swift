@@ -5,7 +5,9 @@ import IOKit.ps
 ///
 /// Every one of these is an observer or a notification. Nothing here polls, and
 /// nothing here is installed unless some reachable state in the loaded pack
-/// actually asks for it - the same discipline the pointer monitor follows.
+/// actually asks for it - the same discipline the pointer monitor follows. The two
+/// exceptions are the engine's own business whatever the pack says: occlusion, so
+/// it can stop animating, and display changes, so the pet stays reachable.
 ///
 /// `app.occluded` is the one that earns its keep twice: a pet animating behind a
 /// full-screen window is work nobody can see, so the engine stops the animation as

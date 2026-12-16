@@ -211,7 +211,19 @@ public struct Pack: Decodable, Sendable {
             if let n = try? c.decode(Double.self, forKey: k) { value = n; knob = nil }
             else if let b = try? c.decode(Bool.self, forKey: k) { value = b ? 1 : 0; knob = nil }
             else if let r = try? c.decode(KnobRef.self, forKey: k) { value = nil; knob = r.knob }
+            else if let edge = try? c.decode(String.self, forKey: k) {
+                value = Self.edges.firstIndex(of: edge).map(Double.init); knob = nil
+            }
             else { value = nil; knob = nil }
+        }
+        /// Edge names in the order of the value the engine delivers with
+        /// `edge.reached`.
+        static let edges = ["left", "right", "top", "bottom"]
+        /// Events whose value is a direction or a boolean are matched exactly; the
+        /// rest are thresholds. Without this `{"power.onBattery": false}` would also
+        /// fire on `true`, and either edge would satisfy `{"edge.reached": "left"}`.
+        public var matchesExactly: Bool {
+            name == "edge.reached" || name == "app.occluded" || name.hasPrefix("power.")
         }
         /// The threshold in force. A knob with no value resolves to nil, and a
         /// parameterised interrupt with no threshold never fires.

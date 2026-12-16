@@ -10,6 +10,9 @@ import Foundation
 public struct HitMask: Sendable {
     public let cellWidth: Int, cellHeight: Int
     private let cells: [[Bool]]
+    /// Leftmost and rightmost opaque column over every cell, or nil when all are
+    /// empty. Found while decoding, so asking costs nothing.
+    public let opaqueColumns: ClosedRange<Int>?
 
     public var count: Int { cells.count }
 
@@ -50,6 +53,7 @@ public struct HitMask: Sendable {
         let area = cellWidth * cellHeight
         guard area <= 32 * 1024 * 1024 / n else { throw Failure.invalid }
 
+        var low = cellWidth, high = -1
         var out: [[Bool]] = []
         out.reserveCapacity(n)
         for _ in 0..<n {
@@ -60,6 +64,11 @@ public struct HitMask: Sendable {
             for _ in 0..<runs {
                 let run = try varint()
                 guard run <= area - flat.count else { throw Failure.invalid }
+                if value, run > 0 {
+                    let first = flat.count % cellWidth
+                    if first + run > cellWidth { low = 0; high = cellWidth - 1 }    // wraps a row
+                    else { low = min(low, first); high = max(high, first + run - 1) }
+                }
                 flat.append(contentsOf: repeatElement(value, count: run))
                 value.toggle()
             }
@@ -68,6 +77,7 @@ public struct HitMask: Sendable {
         }
         guard i == data.endIndex else { throw Failure.invalid }
         cells = out
+        opaqueColumns = high >= low ? low...high : nil
     }
 
     /// Is `(x, y)`, in cell coordinates with the origin at the top-left, opaque?
