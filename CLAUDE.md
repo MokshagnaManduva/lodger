@@ -162,8 +162,8 @@ site/              the public website: a separate project with its own CLAUDE.md
 | `Docs/history/` | finished designs, plans and dated verification records; evidence, not instructions |
 
 The website publishes `PACK_FORMAT.md`, `energy-protocol.md`, `reference-audit.md` and the
-three PNGs in `Docs/`, and reads `Packs/<id>/reference/all-scenarios-v1/previews/`.
-Renaming any of those breaks the site build.
+three PNGs in `Docs/`, and plays characters from each pack's manifest, atlas and preview.
+Renaming any of those documents or images breaks the site build.
 
 ### Commands
 

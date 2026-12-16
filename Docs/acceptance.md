@@ -79,6 +79,21 @@ and two characters sharing a display name in the picker. Add to the next desktop
 session: choose every look for both characters and watch a walk, a grab and a fall in
 each; confirm clicks still land exactly on the silhouette.
 
+### Running pet and app shell — 2026-12-17
+
+`LivePetChecks.swift` now covers, with a whole `Pet`: grabbing mid-walk and after a walk,
+picking up during an action that ignores it, click jitter, edges and landings a pack does not
+handle, turning about the feet, speed at each size, uncovering mid-walk, and display changes.
+Add to the next desktop session:
+
+- Right-click the character: the menu opens, focus stays in the app behind, and clicks on
+  transparent pixels still pass through afterwards.
+- Drag immediately after a walk, during a hat tip, and from a screen corner.
+- Resize and hide the Dock; the character should stay on the visible floor.
+- In Settings: Command-W, Command-M, and reopening in the same place. Check for Updates and
+  About should come to the front.
+- Hide Others from another app should leave the character on screen.
+
 ### Recorded automated evidence
 
 The September 30 run passed **30/30 app checks**, **306/306 generic engine checks**,

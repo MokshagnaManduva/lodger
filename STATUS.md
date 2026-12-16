@@ -1,19 +1,19 @@
 # Status
 
-Updated 2026-12-11. **This is the only file that records the project's current state.**
+Updated 2026-12-17. **This is the only file that records the project's current state.**
 Update it when work lands; do not restate status in `CLAUDE.md`, `README.md` or `Docs/`.
 Dated verification records up to 2026-11-16 are in
 [Docs/history/2026-11-16-status-log.md](Docs/history/2026-11-16-status-log.md).
 
 **Lodger is a working development build, not a public release.** App version `0.4.0`.
-Two characters are bundled: Klien 0.5.0 (first-run default) and Norn 0.4.0. Pack format 2
+Two characters are bundled: Klien 0.5.1 (first-run default) and Norn 0.4.0. Pack format 2
 is current; format 1 packs still load.
 
 ## What works
 
 | Area | State |
 |---|---|
-| Core companion | Menu-bar app, pack discovery, cursor reactions, click versus drag, falling, render-server walking, multi-display recovery |
+| Core companion | Menu-bar app, the same menu on a right-click of the character, pack discovery, cursor reactions, click versus drag, falling, render-server walking, recovery from display and Dock changes |
 | Settings | Four tabs: Character, Behaviour, Appearance, General. Preview and metadata, size, per-control and whole-character reset, sound and volume, removal to Trash |
 | Pack-declared controls | Sliders and toggles (`scaleBy`, `weightBy`, `{"knob": ...}`, `flag`, `controls.changed`). Klien has nine, Norn five. Norn's wandering is off by default so her resting states stay quiescent |
 | Looks | Colour maps applied once at atlas load. Klien: four colourways and three emblem metals. Norn: four potion colours. Owner approved them on 2026-11-16 |
@@ -24,24 +24,26 @@ is current; format 1 packs still load.
 
 ## Last verified
 
-2026-12-11, after the repository reorganization (no engine, pack or behaviour change):
+2026-12-17, after the running-pet and app-shell fixes:
 
-- `make test`, `make klien-test`, `make norn-test`, `make separation`, `make release-test` pass.
-- **377/377 engine checks** with both packs; **92 Norn Director checks**; 12 update-feed checks.
-- `make klien-animations`, `make norn-animations` and `make klien-idle` rebuild both packs
-  with no change to any tracked file.
-- **89/89 app checks** (`make app-test`) and `make release-check` pass.
-- The bundled packs are byte-identical to the bundle built before the reorganization, with
-  one intended exception: Norn's `CREDITS.md`, whose three file paths now name the moved
-  reference files.
-- Both galleries in `Packs/Norn/reference/gallery/` load from disk in a headless browser
-  (12 of 12 runtime studies; the original six-study check passes).
+- The full gate passes: `make test`, **401/401 engine checks** with both packs,
+  `make klien-test`, **92 Norn Director checks**, `make separation`, `make release-test`,
+  **96/96 app checks** and `make release-check`.
+- 24 of the engine checks are new and drive a whole `Pet` (panel, scheduler, drag callbacks)
+  with synthetic packs. 17 defects failed them first. The ones a user would notice:
+  dragging after a finished walk drew the character half a walk from the cursor; grabbing
+  mid-walk jumped it back; Norn jumped sideways when she turned; feet slid at 2x and 3x; a
+  click that moved one point became a drag; Klien could not be picked up in nine of his
+  states; a display or Dock change could strand the pet.
+- Idle CPU is unchanged. Five alternating 30-second soaks per side against `main`, median
+  CPU seconds per hour: Norn 0.18 before and 0.22 after, Klien 0.23 before and 0.21 after.
+  Short runs on a machine in use: a regression check, not a certification.
 
 ## Open work
 
 | Area | Still needed |
 |---|---|
-| Live desktop acceptance | Nothing in Settings, import, Trash or pointer routing has been signed off with real desktop input. The checklist is in [Docs/acceptance.md](Docs/acceptance.md). Computer-use access to the isolated acceptance app was rejected on 2026-09-30 |
+| Live desktop acceptance | Nothing in Settings, import, Trash or pointer routing has been signed off with real desktop input. The checklist is in [Docs/acceptance.md](Docs/acceptance.md). Computer-use access to the isolated acceptance app was rejected on 2026-09-30 and could not find the app in `build/` on 2026-12-17: it has to be in an Applications folder |
 | Interaction groups | Grab and drag, walking and interruption, pose transitions, displays and recovery, idle and system events are pending; see the group table in [Docs/acceptance.md](Docs/acceptance.md) |
 | Energy | Certification is **deferred by the owner (2026-09-30)**, not passed. Needs a quiet machine on battery: isolated idle, normal behaviour and hover measured separately, plus WindowServer, wake-ups, memory and package power. Norn with wandering on and Klien at non-default slider values are unmeasured. `make energy-check` does not exist yet. See [Docs/energy-protocol.md](Docs/energy-protocol.md) |
 | Authoring tools | `packtool generate` makes an incomplete scaffold and `preview` is a static contact sheet. Missing: a valid starter pack, reproducible generic animation generation, animated previews with anchor traces, `doctor`, the remaining generic lint |
@@ -55,6 +57,9 @@ is current; format 1 packs still load.
 
 Smaller known gaps:
 
+- A walk stops at the edge of its display. Stepping onto a neighbouring display is only
+  wired to the display-link path, which no bundled character uses. Dragging between displays
+  works. It needs two displays to finish and test.
 - "No emblem" for Klien was not built: recolouring cannot remove a prop, and the toss would
   be empty-handed. It needs per-option texture overrides plus a mask.
 - Klien's colourways tint hat, hair, suit and cape together because they share one dark
@@ -83,7 +88,6 @@ Smaller known gaps:
 
 ## The website
 
-`site/` and `.github/workflows/site.yml` are the owner's uncommitted local work and are
-tracked separately in `site/STATUS.md`. The site has never been deployed; pushing it to
-`main` would trigger the public deployment. It does not block anything above. Its own
-documents still mention `left.md`, which is now this file.
+`site/` and `.github/workflows/site.yml` are uncommitted local work, tracked separately in
+`site/STATUS.md`. The owner's Pixel Shelf design was built there on 2026-12-17. The site has
+never been deployed; pushing it to `main` would trigger the public deployment.
