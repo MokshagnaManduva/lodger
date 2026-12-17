@@ -10,6 +10,7 @@
     "sync:docs": "node scripts/sync-docs.mjs",
     "sync:packs": "node scripts/sync-packs.mjs",
     "verify": "node scripts/verify-build.mjs",
+    "pretypecheck": "npm run sync",
     "typecheck": "tsc --noEmit",
     "lint": "eslint"
   },
