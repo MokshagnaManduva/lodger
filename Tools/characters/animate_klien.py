@@ -274,7 +274,7 @@ def manifest(clips,index):
     # Owner preference: half the former 2x display size, retaining native pixels.
     m['stage']['defaultScale']=1
     m['identity']['version']='0.5.1'
-    m['identity']['description']='Klien: a golden sun-emblem toss, compact walking, hat tips, reactions, sitting and sleep/wake animations.'
+    m['identity']['description']='A quiet gentleman in a top hat. He strolls, tips his hat, tosses a golden sun and dozes off when you leave him to it.'
     m['requires']=[]; m.pop('sounds',None)
     m['textures']={'body':{'strip':'art/body.png','preload':True},'cane':{'strip':'art/cane.png'}}
     m['clips']={name:{'texture':'body','loop':mode,'frames':[{'cell':index[n],'ms':ms} for n,ms in seq]} for name,(mode,seq) in clips.items()}

@@ -137,7 +137,7 @@ the idle and sleep states need; everything else loads lazily and is evicted when
 `anchors` are named attachment points **in cell coordinates, authored per frame**. They are
 never inferred from the art.
 
-This is not stylistic. Measured on the reference art for `klien` (`reference-audit.md`), the
+This is not stylistic. On the first reference art for `klien`, the
 floating item's anchor drifted ~8 points of figure height between cells that were meant to be
 the same character — about **8 px on a 96 px sprite**. Inferring anchors from art reproduces
 exactly that. `packtool validate` therefore checks two things: every anchor a part binds is
@@ -226,7 +226,7 @@ exceeds a quarter of the cell. Keep it as small as the motion allows.
 
 `sleepThreshold` is **required in spirit, not just in schema**: below that speed the spring is
 considered settled, the engine tears down its display link, and the part's only remaining
-motion is `bob` — which runs as a render-server animation costing no CPU. A drifting attachment
+motion is `bob` — which macOS plays by itself. A drifting attachment
 that could never settle would keep the process awake forever.
 
 Tuning vocabulary, if it helps: `stiffness` is how eagerly it catches up, `damping` is how
@@ -325,7 +325,7 @@ Marks a state with no autonomous state timer or physics display link. Sprite ani
 stays in Core Animation. Input routing is an engine-owned exception: while a cursor overlaps
 a changing silhouette, a boundary deadline or temporary continuous-motion hover tracker
 keeps clicks targeted correctly. Stable pixels and cursors outside the panel add no routing
-wake. See [interaction verification](acceptance.md) and [energy scope](energy-protocol.md).
+wake.
 
 `packtool validate` enforces the conditions that make this true, and will reject a quiescent
 state that declares `next`, `duration`, or motion, or whose clip is multi-frame and
