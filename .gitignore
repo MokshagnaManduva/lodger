@@ -4,6 +4,21 @@ Engine/.build/
 build/
 *.o
 *.dSYM/
+*.dmg
+/*.log
+
+# secrets and signing material: this repository is public, so none of these may be committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
 
 # Swift / Xcode
 .swiftpm/
@@ -19,13 +34,20 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Node (author-tool tangents, if any get added later)
+# Node (site/.gitignore covers the website's own build output)
 node_modules/
 
 # OS / editor cruft
 .DS_Store
 .vscode/
 .idea/
+*.swp
+*~
+
+# local assistant and design-tool state
+.claude/settings.local.json
+.superpowers/
+.impeccable/
 
 # generated packs and intermediates — reproduce with `make build-fixture` / `make sketches`
 Tests/Fixtures/build/
