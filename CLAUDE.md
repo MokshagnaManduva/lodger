@@ -144,8 +144,8 @@ Scripts/           bundling, release, schema embedding, separation check
 Assets/Branding/   app icon
 Docs/              see below
 site/              the public website: a separate project with its own CLAUDE.md and
-                   STATUS.md. It reads Docs/ and Packs/ at build time. Uncommitted;
-                   do not edit, stage or commit it unless the owner asks.
+                   STATUS.md. It reads Docs/ and Packs/ at build time. Do not
+                   edit it unless the owner asks: on `main` it deploys publicly.
 ```
 
 | Document | Read it when |

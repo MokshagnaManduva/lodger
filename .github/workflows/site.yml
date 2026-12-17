@@ -1,0 +1,89 @@
+name: Deploy website
+
+# Builds the site in site/ and publishes it to GitHub Pages.
+#
+# Docs/ and Packs/ are triggers as well as site/, because the site is generated from
+# them: scripts/sync-docs.mjs publishes the documentation and scripts/sync-packs.mjs
+# builds the character gallery from the real manifests. Editing a document in Docs/
+# should update the website without anyone touching site/.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "Docs/**"
+      - "Packs/**"
+      - ".github/workflows/site.yml"
+  # Allows a manual run from the Actions tab, for redeploying without a code change.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deployment finish rather than cancelling it part-way; queue instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+
+    env:
+      # The site is served from https://<user>.github.io/lodger, a subdirectory, so every
+      # asset URL needs that prefix. Set this to "" when moving to a custom domain served
+      # from the root — that is the only change required.
+      NEXT_PUBLIC_BASE_PATH: /lodger
+      # No build telemetry. See site/COMPLIANCE.md.
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      # `prebuild` runs the two sync scripts, so the documentation and the character
+      # gallery are regenerated from the repository on every deploy.
+      - name: Build
+        run: npm run build
+
+      # Blocks the deploy if the site would ship with unfilled legal details, broken
+      # internal links, missing alt text, insufficient colour contrast, browser storage,
+      # or a request to a third-party server. See site/COMPLIANCE.md.
+      - name: Verify
+        run: npm run verify
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

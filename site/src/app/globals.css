@@ -1,0 +1,533 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   THE TOKEN LAYER — PIXEL SHELF
+   ==========================================================================
+
+   Every colour, space, type size and shadow used anywhere on the site is defined here.
+   Tailwind v4 reads this `@theme` block and generates matching utilities, so
+   `--color-gold` becomes `bg-gold` and `--text-display` becomes `text-display`. No
+   component contains a hardcoded colour.
+
+   THE IDEA
+   The product is pixel art, so the page is built the way pixel art is: an integer grid,
+   hard 3px keylines, square corners and offset shadows with no blur. A soft shadow would
+   be the foreign object here.
+
+   THE PALETTE
+   Klien's own locked palette (Packs/klien/reference/palette.gpl) and the gold ramp of
+   his sun emblem: cream, sand, taupe, olive, gold and near-black ink.
+
+   THE ONE RULE
+   Gold and olive are fills, never text on a light ground: gold reads at under 2:1 on
+   cream. Links use the dark end of the same ramp. Gold carries text only on the night
+   band. scripts/verify-build.mjs checks every pair that does carry text and fails the
+   build if one drops below WCAG AA.
+   ========================================================================== */
+
+@theme {
+  /* --- Colour: light grounds ---------------------------------------------- */
+  --color-page: #fcf1ec; /* cream: page background */
+  --color-surface: #ffffff; /* panels and cards */
+  --color-surface-sunken: #efe3d4; /* sand: wells, the wall behind a character */
+  --color-note: #f8e1d3; /* header, footer and callouts */
+
+  /* --- Colour: ink --------------------------------------------------------
+     Keylines are ink too. On a pixel grid an edge is drawn or it is not there. */
+  --color-ink: #1d1a22;
+  --color-ink-muted: #544842;
+  --color-border: #1d1a22;
+
+  /* --- Colour: links ------------------------------------------------------ */
+  --color-accent: #7a4e12; /* the dark end of the gold ramp */
+  --color-accent-strong: #1d1a22;
+
+  /* --- Colour: fills ------------------------------------------------------ */
+  --color-gold: #dba639;
+  --color-gold-light: #fad367;
+  --color-gold-dark: #9f6c23; /* shadows and rules */
+  --color-olive: #64743b;
+  --color-olive-light: #9aa86c; /* a wall a near-black character still reads against */
+  --color-taupe: #aa9472; /* the shelf */
+  /* --- Colour: the sky, as a day goes by ------------------------------------ */
+  --color-sky-dawn: #f6c9a4;
+  --color-sky-day: #bcd6d2;
+  --color-sky-afternoon: #f3d58a;
+  --color-sky-dusk: #d98f6a;
+  --color-sky-night: #454063;
+
+  /* --- Colour: the night band ---------------------------------------------- */
+  --color-night: #1d1a22;
+  --color-night-ink: #fcf1ec;
+  --color-night-muted: #b6afa4;
+
+  /* --- Type ----------------------------------------------------------------
+     A system font stack: nothing to download, no third-party request, no font licence.
+     The voice comes from weight, capitals and tight leading at display size. See
+     ARCHITECTURE.md for the procedure if a typeface is ever self-hosted. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  --text-display: clamp(2.9rem, 0.9rem + 7.6vw, 6.6rem);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.045em;
+  --text-display--font-weight: 850;
+
+  --text-title: clamp(1.9rem, 1.35rem + 2.4vw, 3.1rem);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 850;
+
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 800;
+
+  --text-lead: clamp(1.1rem, 1.03rem + 0.35vw, 1.25rem);
+  --text-lead--line-height: 1.5;
+
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.65;
+
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.55;
+
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1.5;
+
+  /* --- Depth: offset, never blurred ---------------------------------------- */
+  --shadow-control: 4px 4px 0 var(--color-ink);
+  --shadow-panel: 6px 6px 0 var(--color-ink);
+  --shadow-scene: 8px 8px 0 var(--color-ink);
+  --shadow-olive: 6px 6px 0 var(--color-olive);
+
+  /* --- Layout --------------------------------------------------------------- */
+  --spacing-gutter: 1.5rem;
+  --container-reading: 44rem;
+  --container-page: 72rem;
+}
+
+/* ==========================================================================
+   BASE STYLES
+   In the base layer so any utility can override them. Outside a layer, the heading rule
+   below beat every font-weight utility on the site and left all headings thin.
+   ========================================================================== */
+
+@layer base {
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.65;
+    /* Prevents iOS Safari inflating text in landscape, which breaks the layout. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /* A repository path or a long address must wrap rather than widen the page. */
+  a,
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  /* Keyboard users must always be able to see where they are. Never remove this without
+     replacing it with something at least as visible. The gap keeps it clear of the 3px
+     keylines that controls already have. */
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .on-night :focus-visible {
+    outline-color: var(--color-gold-light);
+  }
+}
+
+@layer components {
+  /* A drawn box: keyline and stepped shadow. */
+  .panel {
+    border: 3px solid var(--color-ink);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+  }
+
+  /* The checkerboard that marks a ground, on a 16px grid. */
+  .checker {
+    --check: rgb(29 26 34 / 0.05);
+    background-image:
+      linear-gradient(45deg, var(--check) 25%, transparent 25% 75%, var(--check) 75%),
+      linear-gradient(45deg, var(--check) 25%, transparent 25% 75%, var(--check) 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      8px 8px;
+  }
+
+  /* Every small control: a key on the same keyboard. Pressing sinks it into its own
+     shadow, and it stays down while it is the chosen one. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.8rem;
+    border: 3px solid var(--color-ink);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-size: var(--text-small);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--color-ink);
+    transition:
+      translate 60ms steps(2),
+      box-shadow 60ms steps(2);
+  }
+  .chip:hover {
+    background-color: var(--color-gold-light);
+  }
+  .chip:active,
+  .chip[aria-pressed="true"] {
+    translate: 3px 3px;
+    box-shadow: none;
+  }
+  .chip[aria-pressed="true"] {
+    background-color: var(--color-gold);
+  }
+  .chip:disabled {
+    background-color: var(--color-surface-sunken);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+  }
+
+  /* The slider's track is a shelf and its thumb is a block on it. */
+  .slider {
+    appearance: none;
+    height: 2rem;
+    background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100% 3px no-repeat;
+    cursor: pointer;
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.5rem;
+    height: 1.75rem;
+    border: 3px solid var(--color-ink);
+    background: var(--color-gold);
+  }
+  .slider::-moz-range-thumb {
+    width: 1.125rem;
+    height: 1.375rem;
+    border: 3px solid var(--color-ink);
+    border-radius: 0;
+    background: var(--color-gold);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pixel art authored at 1x. Browsers smooth images by default, which turns it to mush. */
+  .pixelated {
+    image-rendering: pixelated;
+  }
+}
+
+/* ==========================================================================
+   CHARACTERS
+   ========================================================================== */
+
+/* A character that can be picked up. Its body takes the pointer and nothing around it
+   does, so whatever is behind an empty corner still works. */
+.pet-body {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.pet-body:active {
+  cursor: grabbing;
+}
+
+/* Waits out of sight to drop in. With scripts off nobody is coming, so it stands there. */
+.pet-wait {
+  visibility: hidden;
+}
+@media (scripting: none) {
+  .pet-wait {
+    visibility: visible;
+  }
+}
+
+/* Sprites drawn by the server (see ClipSprite). The header's button overrides the
+   system's setting in both directions. */
+html[data-motion="off"] .clip {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]) .clip {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   THE DAY
+   The sky changes in steps rather than a fade, like everything else drawn here.
+   ========================================================================== */
+
+.sky {
+  background-color: var(--color-sky-day);
+  transition: background-color 700ms steps(6);
+}
+.sky[data-sky="dawn"] {
+  background-color: var(--color-sky-dawn);
+}
+.sky[data-sky="afternoon"] {
+  background-color: var(--color-sky-afternoon);
+}
+.sky[data-sky="dusk"] {
+  background-color: var(--color-sky-dusk);
+}
+.sky[data-sky="night"] {
+  background-color: var(--color-sky-night);
+}
+
+/* A circle on a coarse grid. */
+.sky-light,
+.sky-lamp {
+  clip-path: polygon(
+    30% 0, 70% 0, 70% 10%, 85% 10%, 85% 20%, 92% 20%, 92% 30%, 100% 30%, 100% 70%,
+    92% 70%, 92% 80%, 85% 80%, 85% 90%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 15% 90%,
+    15% 80%, 8% 80%, 8% 70%, 0 70%, 0 30%, 8% 30%, 8% 20%, 15% 20%, 15% 10%, 30% 10%
+  );
+}
+.sky-light {
+  background-color: var(--color-gold-light);
+  transition:
+    left 900ms steps(12),
+    top 900ms steps(12),
+    background-color 700ms steps(6);
+}
+.sky[data-sky="night"] .sky-light {
+  background-color: var(--color-page);
+}
+
+/* Someone in a black coat needs a lamp on to be seen at night. */
+.sky-lamp {
+  background-color: var(--color-sky-dusk);
+  opacity: 0;
+  transition: opacity 700ms steps(4);
+}
+.sky[data-sky="night"] .sky-lamp {
+  opacity: 0.75;
+}
+
+.sky-window {
+  transition: translate 500ms steps(8);
+}
+.sky[data-sky="night"] .sky-window {
+  translate: 0 -160%;
+}
+
+.sky-stars {
+  opacity: 0;
+  transition: opacity 700ms steps(4);
+  background-image:
+    linear-gradient(var(--color-page), var(--color-page)),
+    linear-gradient(var(--color-page), var(--color-page)),
+    linear-gradient(var(--color-page), var(--color-page)),
+    linear-gradient(var(--color-page), var(--color-page)),
+    linear-gradient(var(--color-page), var(--color-page));
+  background-repeat: no-repeat;
+  background-size: 6px 6px, 3px 3px, 6px 6px, 3px 3px, 3px 3px;
+  background-position: 22% 22%, 34% 12%, 60% 14%, 90% 44%, 10% 48%;
+}
+.sky[data-sky="night"] .sky-stars {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   FRAME GUARD
+   Paired with src/components/layout/FrameGuard.tsx, which sets data-framed="true" on
+   <html> when the page has been embedded in someone else's site.
+
+   The hiding is done here, in the stylesheet, rather than by the script manipulating
+   the DOM. That is deliberate and was arrived at by testing: a version that rewrote
+   document.body was undone by React hydration a moment later, restoring a fully
+   clickable page inside the attacker's frame. A compiled CSS rule cannot be
+   reconciled away.
+
+   The effect: no part of the site is rendered, so a scam overlay has nothing to sit on
+   top of and nothing of ours can be clicked.
+   ========================================================================== */
+
+html[data-framed="true"] body {
+  display: none !important;
+}
+
+html[data-framed="true"] {
+  background-color: var(--color-page);
+}
+
+html[data-framed="true"]::before {
+  content: "This page has been embedded in another website. Whatever is shown around it is not ours — do not type anything into, or download anything from, the surrounding page. Open the address directly in your own browser instead.";
+  display: block;
+  box-sizing: border-box;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+
+/* ==========================================================================
+   DOCUMENT PROSE
+   Applied to Markdown rendered from the repository's Docs/ directory. Those files are
+   written as plain GitHub Markdown, so the styles here cover exactly what GitHub
+   Markdown produces — nothing more exotic.
+   ========================================================================== */
+
+.prose {
+  line-height: 1.7;
+}
+
+.prose > * + * {
+  margin-block-start: 1rem;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  /* More space above a heading than below it, so a heading belongs to what follows. */
+  margin-block-start: 2.75rem;
+  margin-block-end: 0.75rem;
+  scroll-margin-block-start: 6rem; /* clears the sticky header when jumping to an anchor */
+}
+
+.prose h1 {
+  font-size: 1.875rem;
+}
+.prose h2 {
+  font-size: 1.4rem;
+}
+.prose h3 {
+  font-size: 1.15rem;
+}
+
+/* A heading directly after another heading has nothing to be separated from. */
+.prose h2 + h3 {
+  margin-block-start: 1.25rem;
+}
+
+.prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.prose a:hover {
+  color: var(--color-accent-strong);
+  text-decoration-thickness: 2px;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background-color: var(--color-surface-sunken);
+  padding: 0.1em 0.35em;
+}
+
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--color-night-ink);
+  background-color: var(--color-night);
+  box-shadow: 4px 4px 0 var(--color-taupe);
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+}
+
+.prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+.prose ul,
+.prose ol {
+  padding-inline-start: 1.5rem;
+}
+
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li + li {
+  margin-block-start: 0.35rem;
+}
+
+.prose blockquote {
+  border-inline-start: 3px solid var(--color-gold);
+  padding-inline-start: 1.25rem;
+  color: var(--color-ink-muted);
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border: 3px solid var(--color-ink);
+}
+
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto; /* wide measurement tables must not force the page to scroll */
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--color-taupe);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.prose th {
+  background-color: var(--color-note);
+  font-weight: 800;
+}
+
+.prose hr {
+  border: 0;
+  border-block-start: 3px solid var(--color-ink);
+  margin-block: 2rem;
+}

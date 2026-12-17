@@ -88,6 +88,6 @@ Smaller known gaps:
 
 ## The website
 
-`site/` and `.github/workflows/site.yml` are uncommitted local work, tracked separately in
-`site/STATUS.md`. The owner's Pixel Shelf design was built there on 2026-12-17. The site has
-never been deployed; pushing it to `main` would trigger the public deployment.
+`site/` has its own status file, `site/STATUS.md`. It was first committed on 2026-12-17, on
+the `pet-and-site-polish` branch, with its deploy workflow `.github/workflows/site.yml`. The
+site has never been deployed; merging it to `main` triggers the public deployment.
